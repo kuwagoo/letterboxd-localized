@@ -1,0 +1,37 @@
+# Checks run on every pull request and push to master.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Checks and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Static checks (manifest, locales, JS syntax)
+        run: node scripts/check.js
+
+      - name: Build the Chrome, Edge and Firefox packages
+        run: |
+          node scripts/build.js all
+          for t in chrome edge firefox; do
+            ls dist/letterboxd-localized-$t-*.zip
+          done
+
+      - name: Lint the Firefox package (web-ext)
+        run: |
+          mkdir firefox-unpacked
+          unzip -q dist/letterboxd-localized-firefox-*.zip -d firefox-unpacked
+          npx --yes web-ext@8 lint --source-dir firefox-unpacked
