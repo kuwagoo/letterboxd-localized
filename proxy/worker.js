@@ -1,6 +1,6 @@
-// Relais TMDB pour Letterboxd Localized.
-// La clé TMDB vit uniquement dans le secret Cloudflare TMDB_API_KEY : elle n'est jamais dans l'extension.
-// Seules les routes lecture seule utilisées par l'extension sont relayées.
+// TMDB relay for Letterboxd Localized.
+// The TMDB key lives only in the Cloudflare secret TMDB_API_KEY: it is never shipped in the extension.
+// Only the read-only routes used by the extension are relayed.
 
 const ROUTES = [
     { re: /^\/3\/movie\/\d+$/,                  params: ['language'],                                ttl: 86400 * 3 },
@@ -32,7 +32,7 @@ export default {
         const route = ROUTES.find(r => r.re.test(url.pathname));
         if (!route) return json(404, { error: 'Not found' });
 
-        // Requête propre : seuls les paramètres prévus passent, triés pour un cache stable. Jamais d'api_key venant du client.
+        // Clean request: only the expected parameters pass, sorted for a stable cache key. An api_key from the client is never forwarded.
         const clean = new URLSearchParams();
         for (const name of [...route.params].sort()) {
             const value = url.searchParams.get(name);
@@ -40,13 +40,13 @@ export default {
         }
         if (url.pathname === '/3/search/movie' && !clean.get('query')) return json(400, { error: 'Missing query' });
 
-        // Cache edge d'abord : une réponse en cache ne coûte ni limite de débit ni appel TMDB.
+        // Edge cache first: a cached response costs neither rate-limit budget nor a TMDB call.
         const cacheKey = new Request(`${url.origin}${url.pathname}?${clean}`, { method: 'GET' });
         const cache = caches.default;
         const cached = await cache.match(cacheKey);
         if (cached) return withCors(cached);
 
-        // Limitation de débit par IP (binding optionnel : voir wrangler.toml).
+        // Per-IP rate limit (optional binding: see wrangler.toml).
         if (env.RATE_LIMITER) {
             const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
             const { success } = await env.RATE_LIMITER.limit({ key: ip });
@@ -71,7 +71,7 @@ export default {
             status: response.status,
             headers: {
                 'Content-Type': 'application/json',
-                // On ne met en cache que les succès et les 404 (film inconnu) ; une 429/5xx de TMDB ne doit pas être gardée.
+                // Only successes and 404s (unknown film) are cached; a 429/5xx from TMDB must not be kept.
                 'Cache-Control': response.ok || response.status === 404 ? `public, max-age=${route.ttl}` : 'no-store',
             },
         });

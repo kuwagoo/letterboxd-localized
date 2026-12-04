@@ -25,7 +25,7 @@ document.getElementById('save').addEventListener('click', () => {
     const language = document.getElementById('language').value;
     const status = document.getElementById('status');
 
-    // La clé est facultative : vide = on efface la clé perso et on passe par le relais.
+    // The key is optional: empty = clear the personal key and use the relay.
     const saveKey = key ? chrome.storage.local.set({ tmdbApiKey: key, language }) : chrome.storage.local.remove('tmdbApiKey').then(() => chrome.storage.local.set({ language }));
     saveKey.then(() => {
         status.textContent = key ? 'Saved — reload Letterboxd to apply.' : 'Saved — using the shared relay.';
@@ -85,7 +85,7 @@ document.getElementById('language').addEventListener('change', () => {
     });
 });
 
-// Auto-save toggles + notifie le content script en live
+// Auto-save toggles + notify the content script live
 for (const key of Object.keys(toggleDefaults)) {
     const el = document.getElementById(`opt-${key}`);
     if (el) el.addEventListener('change', () => {

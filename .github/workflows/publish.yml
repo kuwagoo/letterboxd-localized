@@ -1,6 +1,6 @@
-# Publication automatique de l'extension sur les stores.
-# Déclenchement : push d'un tag vX.Y.Z (ex. v1.2.1). Voir docs/PUBLICATION.md.
-name: Publier sur les stores
+# Automatic publication of the extension to the stores.
+# Trigger: pushing a vX.Y.Z tag (e.g. v1.2.1).
+name: Publish to stores
 
 on:
   push:
@@ -8,10 +8,10 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version à construire (ex. 1.2.1), doit égaler manifest.json"
+        description: "Version to build (e.g. 1.2.1), must match manifest.json"
         required: true
-      publier:
-        description: "Soumettre à l'examen (sinon : envoi en brouillon seulement)"
+      publish:
+        description: "Submit for review (otherwise: upload as a draft only)"
         type: boolean
         default: false
 
@@ -20,30 +20,30 @@ permissions:
 
 jobs:
   build:
-    name: Vérifier et construire le zip
+    name: Verify and build the zip
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Vérifier que le tag correspond à manifest.json
+      - name: Check that the tag matches manifest.json
         id: v
         run: |
           if [ "${{ github.event_name }}" = "push" ]; then
-            ATTENDU="${GITHUB_REF_NAME#v}"
+            EXPECTED="${GITHUB_REF_NAME#v}"
           else
-            ATTENDU="${{ inputs.version }}"
+            EXPECTED="${{ inputs.version }}"
           fi
-          REEL=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
-          echo "Attendu: $ATTENDU / manifest.json: $REEL"
-          if [ "$ATTENDU" != "$REEL" ]; then
-            echo "::error::La version demandée ($ATTENDU) ne correspond pas à manifest.json ($REEL). Corrige manifest.json sur master puis recrée le tag."
+          ACTUAL=$(python3 -c "import json;print(json.load(open('manifest.json'))['version'])")
+          echo "Expected: $EXPECTED / manifest.json: $ACTUAL"
+          if [ "$EXPECTED" != "$ACTUAL" ]; then
+            echo "::error::The requested version ($EXPECTED) does not match manifest.json ($ACTUAL). Fix manifest.json on master, then recreate the tag."
             exit 1
           fi
-          echo "version=$REEL" >> "$GITHUB_OUTPUT"
+          echo "version=$ACTUAL" >> "$GITHUB_OUTPUT"
 
-      - name: Fabriquer le zip
+      - name: Build the zip
         run: |
           zip -r -X "letterboxd-localized-${{ steps.v.outputs.version }}.zip" \
             manifest.json background.js content.js options.html options.js style.css \
@@ -70,46 +70,46 @@ jobs:
         with:
           name: zip-extension
 
-      - name: Vérifier que les secrets existent
+      - name: Check that the secrets exist
         run: |
           for v in CWS_CLIENT_ID CWS_CLIENT_SECRET CWS_REFRESH_TOKEN; do
-            if [ -z "${!v}" ]; then echo "::error::Secret $v manquant (voir docs/PUBLICATION.md, partie Chrome)"; exit 1; fi
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is missing"; exit 1; fi
           done
 
-      - name: Obtenir un jeton d'accès Google
+      - name: Get a Google access token
         run: |
           TOKEN=$(curl -sS https://oauth2.googleapis.com/token \
             -d client_id="$CWS_CLIENT_ID" -d client_secret="$CWS_CLIENT_SECRET" \
             -d refresh_token="$CWS_REFRESH_TOKEN" -d grant_type=refresh_token \
             | python3 -c "import sys,json;d=json.load(sys.stdin);print(d.get('access_token',''))")
-          if [ -z "$TOKEN" ]; then echo "::error::Jeton Google refusé (refresh token expiré ou identifiants faux)"; exit 1; fi
+          if [ -z "$TOKEN" ]; then echo "::error::Google token refused (expired refresh token or wrong credentials)"; exit 1; fi
           echo "::add-mask::$TOKEN"
           echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
 
-      - name: Envoyer le zip
+      - name: Upload the zip
         run: |
           RES=$(curl -sS -X PUT -H "Authorization: Bearer $TOKEN" -H "x-goog-api-version: 2" \
             -T letterboxd-localized-*.zip \
             "https://www.googleapis.com/upload/chromewebstore/v1.1/items/$EXTENSION_ID")
           echo "$RES"
           echo "$RES" | python3 -c "import sys,json;d=json.load(sys.stdin);sys.exit(0 if d.get('uploadState')=='SUCCESS' else 1)" \
-            || { echo "::error::Envoi refusé par le Chrome Web Store"; exit 1; }
+            || { echo "::error::Upload rejected by the Chrome Web Store"; exit 1; }
 
-      - name: Soumettre à l'examen
-        # Un tag vX.Y.Z = ton accord pour publier. Pour envoyer en brouillon
-        # seulement : variable de dépôt CWS_AUTO_PUBLISH = false, ou lancement manuel sans « publier ».
-        if: ${{ (github.event_name == 'push' && vars.CWS_AUTO_PUBLISH != 'false') || (github.event_name == 'workflow_dispatch' && inputs.publier) }}
+      - name: Submit for review
+        # Pushing a vX.Y.Z tag counts as approval to publish. To upload a draft
+        # only: set the repository variable CWS_AUTO_PUBLISH = false, or run manually without "publish".
+        if: ${{ (github.event_name == 'push' && vars.CWS_AUTO_PUBLISH != 'false') || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
         run: |
           RES=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "x-goog-api-version: 2" -H "Content-Length: 0" \
             "https://www.googleapis.com/chromewebstore/v1.1/items/$EXTENSION_ID/publish")
           echo "$RES"
           echo "$RES" | python3 -c "import sys,json;d=json.load(sys.stdin);s=d.get('status',[]);sys.exit(0 if 'OK' in s or 'ITEM_PENDING_REVIEW' in s else 1)" \
-            || { echo "::error::Soumission refusée (voir la réponse ci-dessus)"; exit 1; }
+            || { echo "::error::Submission rejected (see the response above)"; exit 1; }
 
   edge:
-    name: Microsoft Edge Add-ons (désactivé par défaut)
+    name: Microsoft Edge Add-ons (disabled by default)
     needs: build
-    # Activer : variable de dépôt ENABLE_EDGE = true + secrets EDGE_* (voir docs/PUBLICATION.md)
+    # Enable: repository variable ENABLE_EDGE = true + EDGE_* secrets
     if: ${{ vars.ENABLE_EDGE == 'true' }}
     runs-on: ubuntu-latest
     env:
@@ -120,28 +120,28 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: zip-extension
-      - name: Envoyer et soumettre
+      - name: Upload and submit
         run: |
           API="https://api.addons.microsoftedge.microsoft.com/v1/products/$EDGE_PRODUCT_ID"
           H=(-H "Authorization: ApiKey $EDGE_API_KEY" -H "X-ClientID: $EDGE_CLIENT_ID")
           UP=$(curl -sS -D - -o /dev/null -X POST "${H[@]}" -H "Content-Type: application/zip" \
             --data-binary @letterboxd-localized-*.zip "$API/submissions/draft/package" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
-          [ -n "$UP" ] || { echo "::error::Envoi Edge refusé"; exit 1; }
+          [ -n "$UP" ] || { echo "::error::Edge upload rejected"; exit 1; }
           for i in $(seq 1 30); do
             S=$(curl -sS "${H[@]}" "$API/submissions/draft/package/operations/$UP" | python3 -c "import sys,json;print(json.load(sys.stdin).get('status',''))")
-            echo "Statut envoi: $S"
+            echo "Upload status: $S"
             [ "$S" = "Succeeded" ] && break
-            [ "$S" = "Failed" ] && { echo "::error::Envoi Edge échoué"; exit 1; }
+            [ "$S" = "Failed" ] && { echo "::error::Edge upload failed"; exit 1; }
             sleep 10
           done
-          [ "$S" = "Succeeded" ] || { echo "::error::Délai dépassé"; exit 1; }
-          curl -sS -f -X POST "${H[@]}" -H "Content-Type: application/json" -d '{"notes":"Publié via GitHub Actions"}' "$API/submissions"
+          [ "$S" = "Succeeded" ] || { echo "::error::Timed out"; exit 1; }
+          curl -sS -f -X POST "${H[@]}" -H "Content-Type: application/json" -d '{"notes":"Published via GitHub Actions"}' "$API/submissions"
 
   firefox:
-    name: Firefox AMO (désactivé par défaut)
+    name: Firefox AMO (disabled by default)
     needs: build
-    # Activer : variable de dépôt ENABLE_FIREFOX = true + secrets AMO_* (voir docs/PUBLICATION.md)
-    # Prérequis : manifest compatible Firefox (browser_specific_settings.gecko.id, etc.), géré par un autre chantier.
+    # Enable: repository variable ENABLE_FIREFOX = true + AMO_* secrets
+    # Requires a Firefox-compatible manifest (browser_specific_settings.gecko.id, etc.).
     if: ${{ vars.ENABLE_FIREFOX == 'true' }}
     runs-on: ubuntu-latest
     env:
@@ -152,7 +152,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Signer et soumettre (liste publique)
+      - name: Sign and submit (public listing)
         run: |
           npx --yes web-ext@8 sign --source-dir . --channel listed \
             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
