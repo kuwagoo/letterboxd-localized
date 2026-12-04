@@ -1,0 +1,5 @@
+# Claude Code / outils locaux
+.claude/
+
+# Paquets de publication
+*.zip
