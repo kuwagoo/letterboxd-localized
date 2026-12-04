@@ -1,0 +1,11 @@
+name = "letterboxd-localized-tmdb"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# Limitation de débit par IP : 120 requêtes / 60 s (une page de film en fait ~5, une watchlist chargée ~40).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 120
+  period = 60
