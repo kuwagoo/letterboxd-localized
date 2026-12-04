@@ -120,12 +120,17 @@ function processFilms() {
     processReviewHeader();
 }
 
+// Escape TMDB-provided text before it goes into an HTML string (the site's tooltip reads data-original-title as HTML).
+function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 function addTitleToPoster(posterElement, localizedTitle) {
     const frame = posterElement.tagName === 'A' ? posterElement : posterElement.querySelector('a.frame, a.film-poster, a[href*="/film/"]');
     if (frame) {
         const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || "";
         if (originalTitle && !originalTitle.includes(localizedTitle)) {
-            frame.setAttribute('data-original-title', `${originalTitle} <br/><span class="fr-tooltip-sourcetext" style="font-size:0.9em; font-style:italic; opacity:0.8; letter-spacing: 0.3px;">${localizedTitle}</span>`);
+            frame.setAttribute('data-original-title', `${originalTitle} <br/><span class="fr-tooltip-sourcetext" style="font-size:0.9em; font-style:italic; opacity:0.8; letter-spacing: 0.3px;">${escapeHtml(localizedTitle)}</span>`);
             frame.setAttribute('title', `${originalTitle} \n ${localizedTitle}`);
         } else if (!originalTitle) {
             frame.setAttribute('data-original-title', localizedTitle);
@@ -133,7 +138,11 @@ function addTitleToPoster(posterElement, localizedTitle) {
         }
         const frameTitleSpan = frame.querySelector('.frame-title');
         if (frameTitleSpan && !frameTitleSpan.textContent.includes(localizedTitle)) {
-            frameTitleSpan.innerHTML = `${frameTitleSpan.textContent} <br/><i class="fr-tooltip-sourcetext">${localizedTitle}</i>`;
+            const originalText = frameTitleSpan.textContent;
+            const italic = document.createElement('i');
+            italic.className = 'fr-tooltip-sourcetext';
+            italic.textContent = localizedTitle;
+            frameTitleSpan.replaceChildren(originalText + ' ', document.createElement('br'), italic);
         }
     } else {
         posterElement.setAttribute('title', localizedTitle);
@@ -205,11 +214,18 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
     if (targetContainer.querySelector('.fr-synopsis-toggle')) return;
 
     const existingP = targetContainer.querySelector('p');
-    const contentTranslated = `${overview} <span style="display:inline-block; margin-left:5px; font-size:0.85em; color:#678; font-style:italic; opacity:0.8;" title="Automatically translated via TMDB">(${langShort})</span>`;
-    const contentOriginal = existingP ? existingP.innerHTML : "";
+    const buildTranslated = () => {
+        const badge = document.createElement('span');
+        badge.style.cssText = 'display:inline-block; margin-left:5px; font-size:0.85em; color:#678; font-style:italic; opacity:0.8;';
+        badge.title = 'Automatically translated via TMDB';
+        badge.textContent = `(${langShort})`;
+        return [document.createTextNode(overview + ' '), badge];
+    };
+    const originalNodes = existingP ? Array.from(existingP.childNodes).map(n => n.cloneNode(true)) : [];
+    let showingTranslated = true;
 
     if (existingP) {
-        existingP.innerHTML = contentTranslated;
+        existingP.replaceChildren(...buildTranslated());
         const toggleLink = document.createElement('a');
         toggleLink.className = 'fr-synopsis-toggle';
         toggleLink.href = '#';
@@ -218,18 +234,20 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
         toggleLink.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            if (existingP.innerHTML === contentTranslated) {
-                existingP.innerHTML = contentOriginal;
+            if (showingTranslated) {
+                existingP.replaceChildren(...originalNodes.map(n => n.cloneNode(true)));
+                showingTranslated = false;
                 toggleLink.innerText = `Show translated version (${langShort})`;
             } else {
-                existingP.innerHTML = contentTranslated;
+                existingP.replaceChildren(...buildTranslated());
+                showingTranslated = true;
                 toggleLink.innerText = "Show original version (EN)";
             }
         });
         existingP.parentNode.insertBefore(toggleLink, existingP.nextSibling);
     } else {
         const p = document.createElement('p');
-        p.innerHTML = contentTranslated;
+        p.replaceChildren(...buildTranslated());
         targetContainer.appendChild(p);
     }
 }
@@ -352,7 +370,13 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
                     if (streaming.length || vod.length) {
                         const header = document.createElement('div');
                         header.className = 'loc-watch-header';
-                        header.innerHTML = `<h3 class="loc-watch-title">Streaming <span class="loc-watch-country">${country}</span></h3>`;
+                        const h3 = document.createElement('h3');
+                        h3.className = 'loc-watch-title';
+                        const countrySpan = document.createElement('span');
+                        countrySpan.className = 'loc-watch-country';
+                        countrySpan.textContent = country;
+                        h3.append('Streaming ', countrySpan);
+                        header.appendChild(h3);
                         section.appendChild(header);
 
                         const body = document.createElement('div');
