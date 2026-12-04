@@ -18,7 +18,7 @@ Prérequis : un compte Cloudflare gratuit, Node.js installé, et ta clé TMDB v3
 4. Déploie : `npx wrangler deploy`
 5. Wrangler affiche l'URL, du type `https://letterboxd-localized-tmdb.<ton-compte>.workers.dev`. Note-la.
 6. Teste : `curl "https://letterboxd-localized-tmdb.<ton-compte>.workers.dev/3/movie/603?language=fr-FR"` doit renvoyer le JSON de Matrix, et `curl ".../3/configuration"` doit renvoyer 404.
-7. Mets cette URL (sans `/` final) dans `PROXY_URL` en haut de `background.js`, puis recharge l'extension et teste sur Letterboxd.
+7. L'URL est déjà renseignée dans `PROXY_URL` (`background.js`) ; si tu redéploies sous un autre nom, mets-la à jour (sans `/` final), puis recharge l'extension et teste sur Letterboxd.
 
 Si `npx wrangler deploy` se plaint du bloc `ratelimits` (ancienne version de Wrangler), mets à jour : `npm i -g wrangler@latest`. Le Worker fonctionne aussi sans ce bloc, mais sans limitation de débit.
 

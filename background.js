@@ -2,7 +2,7 @@ const storageGet = keys => new Promise(resolve => chrome.storage.local.get(keys,
 
 // Relais TMDB (Cloudflare Worker, voir proxy/README.md). Laisser vide tant que le Worker n'est pas déployé :
 // l'extension n'utilise alors que la clé TMDB perso de l'utilisateur.
-const PROXY_URL = '';
+const PROXY_URL = 'https://letterboxd-localized-tmdb.lbxd-localized.workers.dev';
 const TMDB_URL = 'https://api.themoviedb.org';
 
 // Appel TMDB v3 : clé perso en priorité si elle existe, sinon (ou si elle échoue) le relais.
