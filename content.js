@@ -37,11 +37,7 @@ const sendMsg = msg => new Promise(resolve => {
 chrome.storage.local.get(Object.keys(settings), result => {
     Object.keys(settings).forEach(k => { if (result[k] !== undefined) settings[k] = result[k]; });
     // Déclencher les icônes streaming sur la watchlist après chargement des settings
-    if (document.body.classList.contains('my-watchlist') &&
-        document.body.classList.contains('my-own-page') &&
-        settings.enableWatchlistStreaming) {
-        processWatchlistPage();
-    }
+    processWatchlistPage();
 });
 
 // onChanged garde les settings à jour si d'autres contextes modifient le storage
@@ -82,6 +78,49 @@ function applyLiveSetting(key, value) {
         case 'enableWatchlistStreaming':
             show('.loc-watchlist-badge', value); break;
     }
+}
+
+
+// ── Sélecteurs Letterboxd (centralisés, avec alternatives) ────────────────────
+// Si Letterboxd change son HTML, un warning clair apparaît dans la console
+// (une seule fois par sélecteur) : filtrer sur "[Letterboxd Localized]".
+
+const SEL = {
+    headline:     ['.headline-1.primaryname', 'h1.headline-1 .name', 'h1.headline-1', '.production-masthead h1'],
+    originalName: ['.originalname', '.originalname-text'],
+    imdbLink:     ['a[data-track-action="IMDb"]', 'a[href*="imdb.com/title/tt"]'],
+    tmdbLink:     ['a[data-track-action="TMDb"]', 'a[href*="themoviedb.org/movie/"]'],
+    synopsis:     ['.review.body-text.-prose.-hero.prettify', '.review.body-text.-hero', '.production-synopsis .body-text', '[class*="synopsis"] .body-text'],
+    castList:     ['.cast-list', '#tab-cast .cast-list', '[class*="cast-list"]'],
+    watchPanel:   ['section.watch-panel', '.watch-panel', '[class*="watch-panel"]'],
+    reviewHeader: ['.inline-production-masthead .name a', '.production-masthead .name a'],
+    watchlistItem:['.griditem [data-item-slug]', '.poster-grid [data-item-slug]', 'li.griditem [data-film-slug]'],
+};
+
+const warned = new Set();
+function warnOnce(key, msg) {
+    if (warned.has(key)) return;
+    warned.add(key);
+    console.warn(`[Letterboxd Localized] ${msg} — Letterboxd a peut-être changé son HTML.`);
+}
+
+// Retourne le premier élément trouvé parmi les alternatives de SEL[name].
+// `expected` = true si l'élément DOIT exister sur cette page (sinon pas de warning).
+function q(name, { root = document, expected = false, extra = '' } = {}) {
+    for (const sel of SEL[name]) {
+        const el = root.querySelector(sel + extra);
+        if (el) return el;
+    }
+    if (expected) warnOnce(name, `sélecteur "${name}" introuvable (essayé : ${SEL[name].join(' | ')})`);
+    return null;
+}
+function qAll(name, { root = document, expected = false } = {}) {
+    for (const sel of SEL[name]) {
+        const els = root.querySelectorAll(sel);
+        if (els.length) return [...els];
+    }
+    if (expected) warnOnce(name, `sélecteur "${name}" introuvable (essayé : ${SEL[name].join(' | ')})`);
+    return [];
 }
 
 // ── Posters ───────────────────────────────────────────────────────────────────
@@ -143,8 +182,9 @@ function addTitleToPoster(posterElement, localizedTitle) {
 // ── Film page headline ────────────────────────────────────────────────────────
 
 function processHeadline() {
-    const headline = document.querySelector('.headline-1.primaryname:not(.processed-fr)');
-    if (!headline) return;
+    if (!window.location.pathname.includes('/film/')) return;
+    const headline = q('headline', { expected: true });
+    if (!headline || headline.classList.contains('processed-fr')) return;
 
     headline.classList.add('processed-fr');
     const path = window.location.pathname;
@@ -152,8 +192,8 @@ function processHeadline() {
 
     const slug = path.split('/film/')[1].split('/')[0];
 
-    let imdbLink = document.querySelector('a[data-track-action="IMDb"]') || document.querySelector('a[href*="imdb.com/title/tt"]');
-    let tmdbLink = document.querySelector('a[data-track-action="TMDb"]') || document.querySelector('a[href*="themoviedb.org/movie/"]');
+    const imdbLink = q('imdbLink', { expected: true });
+    const tmdbLink = q('tmdbLink', { expected: true });
     let imdbId = null, tmdbId = null;
 
     if (imdbLink) {
@@ -173,7 +213,7 @@ function processHeadline() {
         if (settings.enableTitle && response.title) {
             const localizedNorm = norm(response.title);
             const alreadyShown = norm(headline.innerText) === localizedNorm;
-            const originalNameEl = document.querySelector('.originalname');
+            const originalNameEl = q('originalName');
             const sameAsOriginal = originalNameEl && norm(originalNameEl.innerText) === localizedNorm;
             if (!alreadyShown && !sameAsOriginal) {
                 const sub = document.createElement('div');
@@ -197,7 +237,7 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
     if (!overview) return;
 
     const langShort = langCode.split('-')[0].toUpperCase();
-    const reviewContainer = document.querySelector('.review.body-text.-prose.-hero.prettify');
+    const reviewContainer = q('synopsis', { expected: true });
     if (!reviewContainer) return;
 
     const truncateDiv = reviewContainer.querySelector('.truncate');
@@ -237,14 +277,15 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
 // ── Cast photos ───────────────────────────────────────────────────────────────
 
 function processCastList(tmdbId) {
-    const castList = document.querySelector('.cast-list');
+    const castList = q('castList', { expected: true });
     if (!castList || castList.querySelector('.loc-cast-grid')) return;
 
     chrome.runtime.sendMessage({ action: 'fetchCastCredits', tmdbId }, (response) => {
         if (chrome.runtime.lastError || !response || !response.cast) return;
 
         const castMap = new Map(response.cast.map(a => [norm(a.name), a]));
-        const links = [...castList.querySelectorAll('a.text-slug[href*="/actor/"]')].slice(0, 20);
+        const links = [...castList.querySelectorAll('a.text-slug[href*="/actor/"], a[href*="/actor/"]')].slice(0, 20);
+        if (!links.length) warnOnce('castLinks', 'aucun lien acteur trouvé dans la cast-list');
         const matched = [];
 
         for (const link of links) {
@@ -303,7 +344,7 @@ function watchForPanel(tmdbId, imdbId) {
     if (document.querySelector('.loc-watch-panel')) return;
 
     const tryBuild = () => {
-        const watchPanel = document.querySelector('section.watch-panel');
+        const watchPanel = q('watchPanel');
         if (!watchPanel) return false;
         buildLocWatchPanel(tmdbId, imdbId, watchPanel);
         return true;
@@ -312,6 +353,12 @@ function watchForPanel(tmdbId, imdbId) {
     if (!tryBuild()) {
         const obs = new MutationObserver(() => { if (tryBuild()) obs.disconnect(); });
         obs.observe(document.body, { childList: true, subtree: true });
+        // Le panneau est parfois absent légitimement (film sans offre) : simple info après 10 s
+        setTimeout(() => {
+            if (!document.querySelector('.loc-watch-panel') && !q('watchPanel')) {
+                warnOnce('watchPanel', 'panneau "watch-panel" introuvable après 10 s (streaming/sous-titres non affichés)');
+            }
+        }, 10000);
     }
 }
 
@@ -438,7 +485,7 @@ function buildSubtitlesButton(imdbId) {
     if (imdbId) {
         url = `https://www.opensubtitles.org/${lang2}/search/imdbid-${imdbId}/sublanguageid-${lang3}`;
     } else {
-        const title = document.querySelector('.headline-1.primaryname')?.innerText?.trim() || '';
+        const title = q('headline')?.innerText?.trim() || '';
         url = `https://www.opensubtitles.org/${lang2}/search/moviename-${title.replace(/\s+/g, '+')}/sublanguageid-${lang3}`;
     }
 
@@ -459,8 +506,8 @@ function buildSubtitlesButton(imdbId) {
 // ── Review header ─────────────────────────────────────────────────────────────
 
 function processReviewHeader() {
-    const header = document.querySelector('.inline-production-masthead .name a:not(.processed-fr)');
-    if (!header) return;
+    const header = q('reviewHeader');
+    if (!header || header.classList.contains('processed-fr')) return;
 
     header.classList.add('processed-fr');
     const href = header.getAttribute('href');
@@ -486,21 +533,43 @@ function processReviewHeader() {
 
 // ── Watchlist streaming icons ─────────────────────────────────────────────────
 
+function isOwnWatchlist() {
+    const b = document.body.classList;
+    return b.contains('my-watchlist') && b.contains('my-own-page');
+}
+
+// Idempotent : appelée au chargement ET à chaque mutation du DOM (scroll infini,
+// changement de page/filtre). Ne traite que les items pas encore vus.
+let watchlistRunning = false;
+let watchlistRerun = false;
 async function processWatchlistPage() {
-    const items = [...document.querySelectorAll('.griditem [data-item-slug]')];
-    const BATCH = 5;
-    for (let i = 0; i < items.length; i += BATCH) {
-        await Promise.all(items.slice(i, i + BATCH).map(processWatchlistItem));
-        if (i + BATCH < items.length) await new Promise(r => setTimeout(r, 400));
+    if (!settings.enableWatchlistStreaming || !isOwnWatchlist()) return;
+    if (watchlistRunning) { watchlistRerun = true; return; }
+    watchlistRunning = true;
+    try {
+        do {
+            watchlistRerun = false;
+            const items = qAll('watchlistItem', { expected: true })
+                .filter(el => !el.hasAttribute('data-loc-watchlist'));
+            items.forEach(el => el.setAttribute('data-loc-watchlist', '1'));
+            const BATCH = 5;
+            for (let i = 0; i < items.length; i += BATCH) {
+                await Promise.all(items.slice(i, i + BATCH).map(processWatchlistItem));
+                if (i + BATCH < items.length) await new Promise(r => setTimeout(r, 400));
+            }
+        } while (watchlistRerun);
+    } finally {
+        watchlistRunning = false;
     }
 }
 
 async function processWatchlistItem(el) {
-    const slug = el.dataset.itemSlug;
-    if (!slug) return;
+    const slug = el.dataset.itemSlug || el.dataset.filmSlug;
+    if (!slug) { warnOnce('watchlistSlug', 'item de watchlist sans data-item-slug / data-film-slug'); return; }
 
-    const poster = el.querySelector('.poster');
-    if (!poster || poster.querySelector('.loc-watchlist-badge')) return;
+    const poster = el.querySelector('.poster') || el.closest('.griditem')?.querySelector('.poster');
+    if (!poster) { warnOnce('watchlistPoster', 'item de watchlist sans ".poster"'); return; }
+    if (poster.querySelector('.loc-watchlist-badge')) return;
 
     const titleData = await sendMsg({ action: 'fetchFrenchTitle', slug });
     if (!titleData?.tmdbId) return;
@@ -546,8 +615,13 @@ function buildWatchlistBadge(posterEl, providers) {
 let debounceTimer = null;
 const observer = new MutationObserver(() => {
     clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(processFilms, 200);
+    debounceTimer = setTimeout(() => { processFilms(); processWatchlistPage(); }, 200);
 });
 
 observer.observe(document.body, { childList: true, subtree: true });
 setTimeout(processFilms, 1000);
+setTimeout(() => {
+    if (!document.querySelector('.processed-fr') && /^\/(film|films|watchlist|[^/]+\/(films|watchlist))\//.test(location.pathname)) {
+        warnOnce('posters', 'aucune affiche (.poster / .poster-container / .film-poster) détectée sur cette page');
+    }
+}, 6000);
