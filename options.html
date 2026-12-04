@@ -413,17 +413,16 @@
             text-align: left;
         }
 
-        /* Remplacer par le logo officiel TMDB (SVG) — voir README */
         .tmdb-logo {
             flex-shrink: 0;
-            font-weight: 800;
-            font-size: 0.8rem;
-            letter-spacing: 0.5px;
-            text-decoration: none;
-            background: linear-gradient(90deg, #90cea1, #01b4e4);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
+            display: block;
+            line-height: 0;
+        }
+
+        .tmdb-logo img {
+            width: 52px;
+            height: auto;
+            display: block;
         }
 
         .tmdb-text {
@@ -953,7 +952,7 @@
     <!-- FOOTER -->
     <div class="footer">
         <div class="tmdb-attribution">
-            <a href="https://www.themoviedb.org/" target="_blank" class="tmdb-logo" title="TMDB" aria-label="TMDB">TMDB</a>
+            <a href="https://www.themoviedb.org/" target="_blank" class="tmdb-logo" title="TMDB"><img src="tmdb-logo.svg" alt="TMDB"></a>
             <span class="tmdb-text">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
         </div>
         by <a href="https://ko-fi.com/H2H01Z4RMH" target="_blank" class="footer-link">Kuwago</a>

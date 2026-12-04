@@ -62,6 +62,7 @@ letterboxd-localized/
 ├── content.js          # Content script — DOM injection
 ├── style.css           # Injected styles
 ├── options.html        # Extension popup
+├── tmdb-logo.svg       # Official TMDB logo (attribution)
 ├── options.js          # Popup logic
 ├── proxy/              # Cloudflare Worker relaying TMDB (deployment guide inside)
 └── _locales/           # Interface translations — 47 languages
