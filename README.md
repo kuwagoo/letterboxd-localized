@@ -18,16 +18,16 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 
 - **Localized titles** — The localized title of each film appears on posters (on hover) and on film pages, so you always know what you're looking at in your own language.
 - **Localized synopsis** — The film's overview is replaced by the version in your language, with a toggle to switch back to the original English at any time.
-- **57 languages supported** — French, German, Spanish, Italian, Portuguese, Japanese, Korean, Arabic, Russian, Chinese, Turkish, Polish, and many more — powered by TMDB's full language catalog.
+- **59 content languages** — French, German, Spanish, Italian, Portuguese, Japanese, Korean, Arabic, Russian, Chinese, Turkish, Polish, and many more — pick any of them in the options. The extension's own interface is translated into 47 languages.
 
 ![Localized titles](screen/03-screenshot-localized-titles.png)
 
 ## ✨ Bonus features
 
 - **Cast photo grid** — A visual grid of the top 10 cast members (photos + character names) is added directly to each film page, so you can put faces to names instantly.
-- **Streaming availability** — Know where to watch before you commit. The extension adds a panel showing where each film is available to stream, rent or buy in your country (Netflix, Prime Video, Disney+, Apple TV+, and more), sourced from JustWatch via TMDB.
+- **Streaming availability** — Know where to watch before you commit. The extension adds a panel showing where each film is available to stream, rent or buy in your country (Netflix, Prime Video, Disney+, Apple TV+, and more; the country is the region of the language you picked, e.g. `fr-FR` → FR), sourced from JustWatch via TMDB.
 - **Localized trailer** — A direct link to the trailer in your language (when available on YouTube via TMDB).
-- **Watchlist streaming icons** — Small streaming service badges appear directly on your watchlist posters, so you can see at a glance which films are available right now.
+- **Watchlist streaming icons** — Small streaming service badges appear directly on your watchlist posters, so you can see at a glance which films are available right now (also on your own watchlist as it loads more films).
 - **Subtitles shortcut** — A direct link to OpenSubtitles is added to each film page, pre-filtered by language and IMDb ID.
 
 ![Cast grid](screen/04-screenshot-cast-grid.png)
@@ -43,12 +43,16 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 2. Create a free account on [TMDB](https://www.themoviedb.org/signup)
 3. Go to **Settings → API** and request a Developer key
 4. Copy the **API Key (v3 auth)** and paste it in the extension popup
+5. Every feature can be switched on or off individually in the same popup
 
-> All data is fetched directly from TMDB and cached locally in your browser — no data is ever sent to any third-party server.
+> Data is fetched directly from TMDB with your own API key and cached locally in your browser. The extension has no server of its own and sends nothing anywhere else. Optional links (YouTube trailer, OpenSubtitles) only open when you click them.
 
 ---
 
 ## 🛠️ Development
+
+No build step, no dependencies: plain JavaScript (Manifest V3). To test locally, open `chrome://extensions`, enable Developer mode and use **Load unpacked** on this folder.
+
 
 ```
 letterboxd-localized/
@@ -58,7 +62,7 @@ letterboxd-localized/
 ├── style.css           # Injected styles
 ├── options.html        # Extension popup
 ├── options.js          # Popup logic
-└── _locales/           # i18n — 47 languages
+└── _locales/           # Interface translations — 47 languages
 ```
 
 ### Cache TTL
