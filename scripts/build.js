@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Génère les paquets chrome / edge / firefox dans dist/ depuis le même code.
-// Usage : node scripts/build.js [chrome|edge|firefox|all]   (sans dépendance)
+// Builds the chrome / edge / firefox packages into dist/ from the same code.
+// Usage: node scripts/build.js [chrome|edge|firefox|all]   (no dependencies)
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -15,7 +15,7 @@ const GECKO_ID = "letterboxd-localized@kuwagoo.github.io";
 function manifestFor(target) {
     const m = JSON.parse(fs.readFileSync(path.join(ROOT, "manifest.json"), "utf8"));
     if (target === "firefox") {
-        // Firefox MV3 : pas de service worker, background en "scripts" (page d'événements)
+        // Firefox MV3: no service worker, background declared as "scripts" (event page)
         m.background = { scripts: ["background.js"] };
         m.browser_specific_settings = {
             gecko: {
@@ -36,7 +36,7 @@ function walk(rel) {
     return [rel];
 }
 
-// --- mini écrivain de zip (deflate), pour ne dépendre d'aucun outil externe ---
+// --- minimal zip writer (deflate), to avoid depending on any external tool ---
 const CRC = (() => {
     const t = new Uint32Array(256);
     for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }

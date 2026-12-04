@@ -1,12 +1,12 @@
 const storageGet = keys => new Promise(resolve => chrome.storage.local.get(keys, resolve));
 
-// Relais TMDB (Cloudflare Worker, voir proxy/README.md). Laisser vide tant que le Worker n'est pas déployé :
-// l'extension n'utilise alors que la clé TMDB perso de l'utilisateur.
+// TMDB relay (Cloudflare Worker). Leave empty if no Worker is deployed:
+// the extension then only uses the user's own TMDB key.
 const PROXY_URL = 'https://letterboxd-localized-tmdb.lbxd-localized.workers.dev';
 const TMDB_URL = 'https://api.themoviedb.org';
 
-// Appel TMDB v3 : clé perso en priorité si elle existe, sinon (ou si elle échoue) le relais.
-// Une 404 est une vraie réponse (film inconnu) : pas de repli.
+// TMDB v3 call: the user's own key first if set, otherwise (or if it fails) the relay.
+// A 404 is a genuine answer (unknown film): no fallback.
 async function tmdbFetch(path, params = {}) {
     const { tmdbApiKey } = await storageGet(['tmdbApiKey']);
     const attempts = [];

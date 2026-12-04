@@ -22,7 +22,7 @@ const settings = {
     language: 'fr-FR',
 };
 
-// Helper async pour sendMessage
+// Async helper for sendMessage
 const sendMsg = msg => new Promise(resolve => {
     try {
         chrome.runtime.sendMessage(msg, response => {
@@ -36,11 +36,11 @@ const sendMsg = msg => new Promise(resolve => {
 
 chrome.storage.local.get(Object.keys(settings), result => {
     Object.keys(settings).forEach(k => { if (result[k] !== undefined) settings[k] = result[k]; });
-    // Déclencher les icônes streaming sur la watchlist après chargement des settings
+    // Trigger watchlist streaming icons once settings are loaded
     processWatchlistPage();
 });
 
-// onChanged garde les settings à jour si d'autres contextes modifient le storage
+// onChanged keeps settings up to date when other contexts modify storage
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const [key, { newValue }] of Object.entries(changes)) {
@@ -48,7 +48,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     }
 });
 
-// Message direct depuis le popup → application live immédiate
+// Direct message from the popup → applied live immediately
 chrome.runtime.onMessage.addListener((request) => {
     if (request.action !== 'applyLiveSetting') return;
     applyLiveSetting(request.key, request.value);
@@ -81,9 +81,9 @@ function applyLiveSetting(key, value) {
 }
 
 
-// ── Sélecteurs Letterboxd (centralisés, avec alternatives) ────────────────────
-// Si Letterboxd change son HTML, un warning clair apparaît dans la console
-// (une seule fois par sélecteur) : filtrer sur "[Letterboxd Localized]".
+// ── Letterboxd selectors (centralized, with fallbacks) ────────────────────
+// If Letterboxd changes its HTML, a clear warning appears in the console
+// (once per selector): filter on "[Letterboxd Localized]".
 
 const SEL = {
     headline:     ['.headline-1.primaryname', 'h1.headline-1 .name', 'h1.headline-1', '.production-masthead h1'],
@@ -101,17 +101,17 @@ const warned = new Set();
 function warnOnce(key, msg) {
     if (warned.has(key)) return;
     warned.add(key);
-    console.warn(`[Letterboxd Localized] ${msg} — Letterboxd a peut-être changé son HTML.`);
+    console.warn(`[Letterboxd Localized] ${msg} — Letterboxd may have changed its HTML.`);
 }
 
-// Retourne le premier élément trouvé parmi les alternatives de SEL[name].
-// `expected` = true si l'élément DOIT exister sur cette page (sinon pas de warning).
+// Returns the first element found among the SEL[name] alternatives.
+// `expected` = true if the element MUST exist on this page (otherwise no warning).
 function q(name, { root = document, expected = false, extra = '' } = {}) {
     for (const sel of SEL[name]) {
         const el = root.querySelector(sel + extra);
         if (el) return el;
     }
-    if (expected) warnOnce(name, `sélecteur "${name}" introuvable (essayé : ${SEL[name].join(' | ')})`);
+    if (expected) warnOnce(name, `selector "${name}" not found (tried: ${SEL[name].join(' | ')})`);
     return null;
 }
 function qAll(name, { root = document, expected = false } = {}) {
@@ -119,7 +119,7 @@ function qAll(name, { root = document, expected = false } = {}) {
         const els = root.querySelectorAll(sel);
         if (els.length) return [...els];
     }
-    if (expected) warnOnce(name, `sélecteur "${name}" introuvable (essayé : ${SEL[name].join(' | ')})`);
+    if (expected) warnOnce(name, `selector "${name}" not found (tried: ${SEL[name].join(' | ')})`);
     return [];
 }
 
@@ -303,7 +303,7 @@ function processCastList(tmdbId) {
 
         const castMap = new Map(response.cast.map(a => [norm(a.name), a]));
         const links = [...castList.querySelectorAll('a.text-slug[href*="/actor/"], a[href*="/actor/"]')].slice(0, 20);
-        if (!links.length) warnOnce('castLinks', 'aucun lien acteur trouvé dans la cast-list');
+        if (!links.length) warnOnce('castLinks', 'no actor link found in the cast list');
         const matched = [];
 
         for (const link of links) {
@@ -371,10 +371,10 @@ function watchForPanel(tmdbId, imdbId) {
     if (!tryBuild()) {
         const obs = new MutationObserver(() => { if (tryBuild()) obs.disconnect(); });
         obs.observe(document.body, { childList: true, subtree: true });
-        // Le panneau est parfois absent légitimement (film sans offre) : simple info après 10 s
+        // The panel is sometimes legitimately absent (film with no offers): just a notice after 10 s
         setTimeout(() => {
             if (!document.querySelector('.loc-watch-panel') && !q('watchPanel')) {
-                warnOnce('watchPanel', 'panneau "watch-panel" introuvable après 10 s (streaming/sous-titres non affichés)');
+                warnOnce('watchPanel', '"watch-panel" not found after 10 s (streaming/subtitles not shown)');
             }
         }, 10000);
     }
@@ -558,15 +558,15 @@ function processReviewHeader() {
 // ── Watchlist streaming icons ─────────────────────────────────────────────────
 
 function isOwnWatchlist() {
-    // Letterboxd ne pose plus "my-own-page" ; "my-watchlist" n'existe que sur sa propre watchlist.
+    // Letterboxd no longer sets "my-own-page"; "my-watchlist" only exists on one's own watchlist.
     return document.body.classList.contains('my-watchlist');
 }
 
-// Idempotent : appelée au chargement ET à chaque mutation du DOM (scroll,
-// changement de page/filtre). Letterboxd peut redessiner une affiche après coup :
-// on se fie à la présence du badge, et les réponses sont gardées en mémoire.
+// Idempotent: called on load AND on every DOM mutation (scroll,
+// page/filter change). Letterboxd may redraw a poster afterwards:
+// we rely on the badge's presence, and responses are kept in memory.
 const watchlistProviders = new Map(); // slug -> plateformes
-const watchlistTries = new Map();     // slug -> nombre d'échecs
+const watchlistTries = new Map();     // slug -> failure count
 let watchlistRunning = false;
 let watchlistRerun = false;
 async function processWatchlistPage() {
@@ -600,7 +600,7 @@ function watchlistSlug(el) {
     return slug;
 }
 
-// L'affiche est recherchée au moment de poser le badge (elle a pu être remplacée entre-temps).
+// The poster is looked up when the badge is placed (it may have been replaced in the meantime).
 function attachWatchlistBadge(el, providers) {
     if (!providers.length) return;
     const poster = el.querySelector('.poster') || el.closest('.griditem')?.querySelector('.poster');
@@ -662,6 +662,6 @@ observer.observe(document.body, { childList: true, subtree: true });
 setTimeout(processFilms, 1000);
 setTimeout(() => {
     if (!document.querySelector('.processed-fr') && /^\/(film|films|watchlist|[^/]+\/(films|watchlist))\//.test(location.pathname)) {
-        warnOnce('posters', 'aucune affiche (.poster / .poster-container / .film-poster) détectée sur cette page');
+        warnOnce('posters', 'no poster (.poster / .poster-container / .film-poster) detected on this page');
     }
 }, 6000);

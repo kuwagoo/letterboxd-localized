@@ -1,8 +1,8 @@
-# Claude Code / outils locaux
+# Local tooling
 .claude/
 
-# Paquets de publication
+# Release packages
 *.zip
 
-# Sortie de scripts/build.js
+# Output of scripts/build.js
 dist/

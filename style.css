@@ -180,7 +180,7 @@
     word-break: break-word;
 }
 
-/* Badge sur les affiches */
+/* Badge on posters */
 .fr-title-badge {
     position: absolute;
     bottom: 5px;
@@ -195,7 +195,7 @@
     border: 1px solid #445566;
 }
 
-/* Affichage au survol */
+/* Shown on hover */
 .poster:hover .fr-title-badge,
 .poster-container:hover .fr-title-badge,
 .react-component.poster:hover .fr-title-badge,
@@ -203,7 +203,7 @@
     display: block;
 }
 
-/* Sous-titre sur la page du film (header) */
+/* Subtitle on the film page (header) */
 .fr-headline-subtitle {
     font-size: 1.1rem;
     color: #9ab;
@@ -276,7 +276,7 @@
     line-height: 1;
 }
 
-/* Sous-titre sur les pages de review */
+/* Subtitle on review pages */
 .review-fr-subtitle {
     font-size: 0.8rem;
     margin-top: -4px;
