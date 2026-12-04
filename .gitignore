@@ -3,3 +3,6 @@
 
 # Paquets de publication
 *.zip
+
+# Sortie de scripts/build.js
+dist/
