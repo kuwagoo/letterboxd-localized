@@ -534,12 +534,15 @@ function processReviewHeader() {
 // ── Watchlist streaming icons ─────────────────────────────────────────────────
 
 function isOwnWatchlist() {
-    const b = document.body.classList;
-    return b.contains('my-watchlist') && b.contains('my-own-page');
+    // Letterboxd ne pose plus "my-own-page" ; "my-watchlist" n'existe que sur sa propre watchlist.
+    return document.body.classList.contains('my-watchlist');
 }
 
-// Idempotent : appelée au chargement ET à chaque mutation du DOM (scroll infini,
-// changement de page/filtre). Ne traite que les items pas encore vus.
+// Idempotent : appelée au chargement ET à chaque mutation du DOM (scroll,
+// changement de page/filtre). Letterboxd peut redessiner une affiche après coup :
+// on se fie à la présence du badge, et les réponses sont gardées en mémoire.
+const watchlistProviders = new Map(); // slug -> plateformes
+const watchlistTries = new Map();     // slug -> nombre d'échecs
 let watchlistRunning = false;
 let watchlistRerun = false;
 async function processWatchlistPage() {
@@ -549,13 +552,17 @@ async function processWatchlistPage() {
     try {
         do {
             watchlistRerun = false;
-            const items = qAll('watchlistItem', { expected: true })
-                .filter(el => !el.hasAttribute('data-loc-watchlist'));
-            items.forEach(el => el.setAttribute('data-loc-watchlist', '1'));
+            const toFetch = [];
+            for (const el of qAll('watchlistItem', { expected: true })) {
+                const slug = watchlistSlug(el);
+                if (!slug) continue;
+                if (watchlistProviders.has(slug)) attachWatchlistBadge(el, watchlistProviders.get(slug));
+                else if ((watchlistTries.get(slug) || 0) < 3) toFetch.push(el);
+            }
             const BATCH = 5;
-            for (let i = 0; i < items.length; i += BATCH) {
-                await Promise.all(items.slice(i, i + BATCH).map(processWatchlistItem));
-                if (i + BATCH < items.length) await new Promise(r => setTimeout(r, 400));
+            for (let i = 0; i < toFetch.length; i += BATCH) {
+                await Promise.all(toFetch.slice(i, i + BATCH).map(processWatchlistItem));
+                if (i + BATCH < toFetch.length) await new Promise(r => setTimeout(r, 400));
             }
         } while (watchlistRerun);
     } finally {
@@ -563,25 +570,34 @@ async function processWatchlistPage() {
     }
 }
 
-async function processWatchlistItem(el) {
+function watchlistSlug(el) {
     const slug = el.dataset.itemSlug || el.dataset.filmSlug;
-    if (!slug) { warnOnce('watchlistSlug', 'item de watchlist sans data-item-slug / data-film-slug'); return; }
+    if (!slug) warnOnce('watchlistSlug', 'item de watchlist sans data-item-slug / data-film-slug');
+    return slug;
+}
 
+// L'affiche est recherchée au moment de poser le badge (elle a pu être remplacée entre-temps).
+function attachWatchlistBadge(el, providers) {
+    if (!providers.length) return;
     const poster = el.querySelector('.poster') || el.closest('.griditem')?.querySelector('.poster');
     if (!poster) { warnOnce('watchlistPoster', 'item de watchlist sans ".poster"'); return; }
-    if (poster.querySelector('.loc-watchlist-badge')) return;
+    buildWatchlistBadge(poster, providers);
+}
+
+async function processWatchlistItem(el) {
+    const slug = watchlistSlug(el);
+    const fail = () => watchlistTries.set(slug, (watchlistTries.get(slug) || 0) + 1);
 
     const titleData = await sendMsg({ action: 'fetchFrenchTitle', slug });
-    if (!titleData?.tmdbId) return;
+    if (!titleData?.tmdbId) { fail(); return; }
 
     const watchData = await sendMsg({ action: 'fetchWatchProviders', tmdbId: titleData.tmdbId });
-    if (!watchData?.results) return;
+    if (!watchData?.results) { fail(); return; }
 
     const country = settings.language.split('-')[1] || 'FR';
     const providers = watchData.results[country]?.flatrate || [];
-    if (!providers.length) return;
-
-    buildWatchlistBadge(poster, providers);
+    watchlistProviders.set(slug, providers);
+    attachWatchlistBadge(el, providers);
 }
 
 function buildWatchlistBadge(posterEl, providers) {
