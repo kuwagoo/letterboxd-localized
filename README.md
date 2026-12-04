@@ -40,12 +40,13 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 ## ⚙️ Setup
 
 1. Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab?utm_source=item-share-cb)
-2. Create a free account on [TMDB](https://www.themoviedb.org/signup)
-3. Go to **Settings → API** and request a Developer key
-4. Copy the **API Key (v3 auth)** and paste it in the extension popup
-5. Every feature can be switched on or off individually in the same popup
+2. That's it — no account or API key needed. Every feature can be switched on or off individually in the popup.
 
-> Data is fetched directly from TMDB with your own API key and cached locally in your browser. The extension has no server of its own and sends nothing anywhere else. Optional links (YouTube trailer, OpenSubtitles) only open when you click them.
+**Optional: your own TMDB key.** If you use the extension heavily (or if the shared relay is ever unavailable), you can add your own free key: create an account on [TMDB](https://www.themoviedb.org/signup), go to **Settings → API**, request a Developer key, and paste the **API Key (v3 auth)** in the popup's *Setup* tab. Your key is used first; the shared relay is only the backup.
+
+> Requests go through a small relay ([`proxy/`](proxy/), a Cloudflare Worker) that adds the extension's TMDB key and forwards only read-only movie lookups to TMDB. Results are cached locally in your browser. Nothing else is sent anywhere, and optional links (YouTube trailer, OpenSubtitles) only open when you click them.
+
+---
 
 ---
 
@@ -57,11 +58,13 @@ No build step, no dependencies: plain JavaScript (Manifest V3). To test locally,
 ```
 letterboxd-localized/
 ├── manifest.json       # MV3 manifest
-├── background.js       # Service worker — TMDB API calls & caching
+├── background.js       # Service worker — TMDB API calls (own key first, relay as backup) & caching
 ├── content.js          # Content script — DOM injection
 ├── style.css           # Injected styles
 ├── options.html        # Extension popup
+├── tmdb-logo.svg       # Official TMDB logo (attribution)
 ├── options.js          # Popup logic
+├── proxy/              # Cloudflare Worker relaying TMDB (deployment guide inside)
 └── _locales/           # Interface translations — 47 languages
 ```
 
@@ -78,3 +81,5 @@ letterboxd-localized/
 ## 📄 License
 
 MIT — This is an independent fan project, not affiliated with Letterboxd or TMDB.
+
+This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.

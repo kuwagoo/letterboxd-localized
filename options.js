@@ -25,15 +25,10 @@ document.getElementById('save').addEventListener('click', () => {
     const language = document.getElementById('language').value;
     const status = document.getElementById('status');
 
-    if (!key) {
-        status.textContent = 'API key cannot be empty.';
-        status.className = 'status error';
-        setTimeout(() => { status.textContent = ''; status.className = 'status'; }, 3000);
-        return;
-    }
-
-    chrome.storage.local.set({ tmdbApiKey: key, language }, () => {
-        status.textContent = 'Saved — reload Letterboxd to apply.';
+    // La clé est facultative : vide = on efface la clé perso et on passe par le relais.
+    const saveKey = key ? chrome.storage.local.set({ tmdbApiKey: key, language }) : chrome.storage.local.remove('tmdbApiKey').then(() => chrome.storage.local.set({ language }));
+    saveKey.then(() => {
+        status.textContent = key ? 'Saved — reload Letterboxd to apply.' : 'Saved — using the shared relay.';
         status.className = 'status success';
         updateBadge(language);
         // If we're in the Setup tab, switch to Options after a short delay
@@ -50,20 +45,6 @@ document.getElementById('save').addEventListener('click', () => {
     });
 });
 
-// Onboarding state — API key vide
-function setOnboarding(active) {
-    const hint = document.getElementById('onboarding-hint');
-    if (active) {
-        apiKeyInput.classList.add('apikey-onboarding');
-        if (hint) hint.style.display = 'block';
-    } else {
-        apiKeyInput.classList.remove('apikey-onboarding');
-        if (hint) hint.style.display = 'none';
-    }
-}
-
-apiKeyInput.addEventListener('input', () => setOnboarding(false));
-
 // Load saved settings
 const toggleDefaults = {
     enableTitle: true,
@@ -77,12 +58,7 @@ const toggleDefaults = {
 };
 
 chrome.storage.local.get(['tmdbApiKey', 'language', ...Object.keys(toggleDefaults)], (result) => {
-    if (result.tmdbApiKey) {
-        apiKeyInput.value = result.tmdbApiKey;
-    } else {
-        setOnboarding(true);
-        switchTab('tab-setup');
-    }
+    if (result.tmdbApiKey) apiKeyInput.value = result.tmdbApiKey;
     const lang = result.language || 'fr-FR';
     document.getElementById('language').value = lang;
     updateBadge(lang);
