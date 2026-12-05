@@ -738,11 +738,16 @@ function isOwnList() {
 }
 
 const MAX_BADGE_ICONS = 5;
+const BATCH = 5;            // simultaneous provider lookups
+const BATCH_DELAY = 400;    // ms between two batches
+const PAGE_DELAY = 1200;    // ms between two page requests to Letterboxd
+const wait = ms => new Promise(r => setTimeout(r, ms));
 
 // Idempotent: called on load AND on every DOM mutation (scroll,
 // page/filter change). Letterboxd may redraw a poster afterwards:
 // we rely on the badge's presence, and responses are kept in memory.
-const watchlistProviders = new Map(); // slug -> plateformes
+const watchlistProviders = new Map(); // slug -> providers (flatrate)
+const watchlistTmdb = new Map();      // slug -> TMDB id
 const watchlistTries = new Map();     // slug -> failure count
 let watchlistRunning = false;
 let watchlistRerun = false;
@@ -760,10 +765,13 @@ async function processWatchlistPage() {
                 if (watchlistProviders.has(slug)) attachWatchlistBadge(el, watchlistProviders.get(slug));
                 else if ((watchlistTries.get(slug) || 0) < 3) toFetch.push(el);
             }
-            const BATCH = 5;
+            renderStreamFilter();
             for (let i = 0; i < toFetch.length; i += BATCH) {
-                await Promise.all(toFetch.slice(i, i + BATCH).map(processWatchlistItem));
-                if (i + BATCH < toFetch.length) await new Promise(r => setTimeout(r, 400));
+                await Promise.all(toFetch.slice(i, i + BATCH).map(async el => {
+                    await processWatchlistItem(el);
+                    renderStreamFilter();
+                }));
+                if (i + BATCH < toFetch.length) await wait(BATCH_DELAY);
             }
         } while (watchlistRerun);
     } finally {
@@ -785,20 +793,286 @@ function attachWatchlistBadge(el, providers) {
     buildWatchlistBadge(poster, providers);
 }
 
-async function processWatchlistItem(el) {
-    const slug = watchlistSlug(el);
-    const fail = () => watchlistTries.set(slug, (watchlistTries.get(slug) || 0) + 1);
+// Streaming providers of a film (flatrate, user's country). Cached in memory here, on disk by the background.
+async function loadProviders(slug) {
+    if (watchlistProviders.has(slug)) return watchlistProviders.get(slug);
+    const fail = () => { watchlistTries.set(slug, (watchlistTries.get(slug) || 0) + 1); return null; };
 
     const titleData = await sendMsg({ action: 'fetchFrenchTitle', slug });
-    if (!titleData?.tmdbId) { fail(); return; }
+    if (!titleData?.tmdbId) return fail();
 
     const watchData = await sendMsg({ action: 'fetchWatchProviders', tmdbId: titleData.tmdbId });
-    if (!watchData?.results) { fail(); return; }
+    if (!watchData?.results) return fail();
 
     const country = settings.language.split('-')[1] || 'FR';
     const providers = watchData.results[country]?.flatrate || [];
     watchlistProviders.set(slug, providers);
-    attachWatchlistBadge(el, providers);
+    watchlistTmdb.set(slug, titleData.tmdbId);
+    return providers;
+}
+
+async function processWatchlistItem(el) {
+    const slug = watchlistSlug(el);
+    const providers = await loadProviders(slug);
+    if (providers) attachWatchlistBadge(el, providers);
+}
+
+// ── Streaming filter (watchlist + own lists) ──────────────────────────────────
+// A bar of provider chips above the grid. It filters the films of the current page right away;
+// "Load all pages" fetches the other pages (slowly, one request at a time) so the whole list
+// can be filtered. Films from other pages are added to the grid as simple poster cards.
+
+const streamFilter = new Set();   // selected provider ids
+const extraFilms = new Map();     // slug -> { slug, name, href, li }
+const scan = { running: false, done: false, loaded: 0, total: 0 };
+let filterBarSig = '';
+
+function filterGrid() {
+    const first = qAll('watchlistItem')[0];
+    return first ? first.closest('ul') : null;
+}
+
+// TMDB lists the same service several times ("Netflix", "Netflix Standard with Ads", "... Amazon Channel").
+// Variants are merged into one chip, keyed by the base name.
+function providerKey(p) {
+    return String(p.provider_name)
+        .replace(/\s+(amazon|apple tv|roku|youtube|prime video) channel\s*$/i, '')
+        .replace(/\s+(standard )?with ads\s*$/i, '')
+        .replace(/\s+premium\s*$/i, '')
+        .replace(/\s+plus\b/i, '+')
+        .trim().toLowerCase();
+}
+
+function filmMatches(slug) {
+    if (!streamFilter.size) return true;
+    const providers = watchlistProviders.get(slug);
+    return !!providers && providers.some(p => streamFilter.has(providerKey(p)));
+}
+
+// Page navigation info from the pagination block (null if the list fits on one page).
+function paginationInfo() {
+    const pager = document.querySelector('.pagination');
+    if (!pager) return null;
+    const nums = [...pager.querySelectorAll('a')]
+        .map(a => /\/page\/(\d+)\/?$/.exec(a.getAttribute('href') || '')?.[1])
+        .filter(Boolean).map(Number);
+    const current = Number(/\/page\/(\d+)\/?$/.exec(location.pathname)?.[1] || 1);
+    const last = Math.max(current, ...nums);
+    if (last <= 1) return null;
+    return { current, last, base: location.pathname.replace(/page\/\d+\/?$/, '').replace(/\/?$/, '/') };
+}
+
+function applyStreamFilter() {
+    const grid = filterGrid();
+    if (!grid) return;
+    const active = streamFilter.size > 0;
+    for (const el of qAll('watchlistItem')) {
+        const li = el.closest('li') || el;
+        const slug = el.dataset.itemSlug || el.dataset.filmSlug;
+        li.classList.toggle('loc-filter-hidden', active && !filmMatches(slug));
+    }
+    for (const f of extraFilms.values()) {
+        const show = active && filmMatches(f.slug);
+        f.li.classList.toggle('loc-filter-hidden', !show);
+        if (show) fillExtraPoster(f);
+    }
+    // Once everything is loaded, hide the page links while filtering: all matches are on this page.
+    const pager = document.querySelector('.pagination');
+    if (pager) pager.classList.toggle('loc-filter-hidden', active && scan.done);
+}
+
+function renderStreamFilter() {
+    if (!settings.enableWatchlistStreaming || !(isOwnWatchlist() || isOwnList())) return;
+    const grid = filterGrid();
+    if (!grid) return;
+
+    // Providers known so far, with the number of films for each
+    const counts = new Map();
+    const seen = new Set([...qAll('watchlistItem').map(el => el.dataset.itemSlug || el.dataset.filmSlug), ...extraFilms.keys()]);
+    for (const slug of seen) {
+        const keys = new Set();
+        for (const p of watchlistProviders.get(slug) || []) {
+            const key = providerKey(p);
+            if (keys.has(key)) continue; // one film counts once per service, whatever the variant
+            keys.add(key);
+            const c = counts.get(key) || { key, p, n: 0 };
+            // The chip shows the plain variant (e.g. "Netflix") when there is one
+            if (p.provider_name.toLowerCase() === key || p.provider_name.toLowerCase().replace(/\s+plus\b/, '+') === key) c.p = p;
+            c.n++;
+            counts.set(key, c);
+        }
+    }
+    const info = paginationInfo();
+    const sorted = [...counts.values()].sort((a, b) => b.n - a.n || a.p.provider_name.localeCompare(b.p.provider_name));
+
+    const sig = JSON.stringify([sorted.map(c => [c.key, c.n]), [...streamFilter], scan, !!info]);
+    const existing = document.querySelector('.loc-stream-filter');
+    if (existing && sig === filterBarSig) { applyStreamFilter(); return; }
+    filterBarSig = sig;
+    if (!sorted.length && !existing) return;
+
+    const bar = existing || document.createElement('div');
+    bar.className = 'loc-stream-filter';
+    bar.replaceChildren();
+
+    const label = document.createElement('span');
+    label.className = 'loc-stream-filter-label';
+    label.textContent = 'Streaming';
+    bar.appendChild(label);
+
+    sorted.forEach(({ key, p, n }) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'loc-stream-chip' + (streamFilter.has(key) ? ' -on' : '');
+        chip.title = `${p.provider_name} (${n})`;
+        chip.setAttribute('aria-pressed', streamFilter.has(key));
+        if (p.logo_path) {
+            const img = document.createElement('img');
+            img.src = `https://image.tmdb.org/t/p/w45${p.logo_path}`;
+            img.alt = p.provider_name;
+            chip.appendChild(img);
+        } else {
+            chip.appendChild(document.createTextNode(p.provider_name));
+        }
+        const count = document.createElement('span');
+        count.textContent = n;
+        chip.appendChild(count);
+        chip.addEventListener('click', () => {
+            if (streamFilter.has(key)) streamFilter.delete(key); else streamFilter.add(key);
+            filterBarSig = '';
+            renderStreamFilter();
+        });
+        bar.appendChild(chip);
+    });
+
+    if (streamFilter.size) {
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.className = 'loc-stream-action';
+        clear.textContent = 'Clear';
+        clear.addEventListener('click', () => { streamFilter.clear(); filterBarSig = ''; renderStreamFilter(); });
+        bar.appendChild(clear);
+    }
+
+    if (info && !scan.done) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'loc-stream-action';
+        btn.disabled = scan.running;
+        btn.textContent = scan.running
+            ? `Loading pages… ${scan.loaded}/${scan.total}`
+            : `Load all pages (${info.last})`;
+        btn.title = 'Fetches the other pages slowly so the filter covers the whole list';
+        btn.addEventListener('click', () => scanAllPages(info));
+        bar.appendChild(btn);
+    }
+
+    if (!existing) grid.parentElement.insertBefore(bar, grid);
+    applyStreamFilter();
+}
+
+function readPageItems(doc) {
+    const items = [];
+    for (const el of qAll('watchlistItem', { root: doc })) {
+        const slug = el.dataset.itemSlug || el.dataset.filmSlug;
+        if (!slug) continue;
+        items.push({
+            slug,
+            name: el.dataset.itemName || el.dataset.itemFullDisplayName || slug,
+            href: el.dataset.itemLink || `/film/${slug}/`,
+        });
+    }
+    return items;
+}
+
+// One page of the list, kept 10 minutes in sessionStorage so a second click costs nothing.
+async function fetchListPage(base, n) {
+    const key = `loc-page:${base}${n}`;
+    try {
+        const hit = JSON.parse(sessionStorage.getItem(key) || 'null');
+        if (hit && Date.now() - hit.t < 10 * 60 * 1000) return { items: hit.items, cached: true };
+    } catch (e) { /* ignore */ }
+    const res = await fetch(`${base}page/${n}/`, { credentials: 'same-origin' });
+    if (!res.ok) return { items: [], cached: false };
+    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+    const items = readPageItems(doc);
+    try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), items })); } catch (e) { /* quota */ }
+    return { items, cached: false };
+}
+
+function buildExtraFilm(film, template) {
+    const li = document.createElement('li');
+    li.className = (template?.className || 'griditem').replace(/\bloc-filter-hidden\b/g, '').trim() + ' loc-extra loc-filter-hidden';
+    const wrap = document.createElement('div');
+    wrap.className = 'react-component';
+    const poster = document.createElement('div');
+    poster.className = 'poster film-poster';
+    poster.dataset.filmSlug = film.slug; // lets processFilms() add the translated title tooltip
+    const img = document.createElement('img');
+    img.className = 'image';
+    img.width = 125; img.height = 187;
+    img.alt = film.name;
+    const frame = document.createElement('a');
+    frame.className = 'frame';
+    frame.href = film.href;
+    frame.innerHTML = '<span class="frame-title"></span><span class="overlay"></span>';
+    frame.querySelector('.frame-title').textContent = film.name;
+    poster.append(img, frame);
+    wrap.appendChild(poster);
+    li.appendChild(wrap);
+    film.li = li;
+    film.img = img;
+    return li;
+}
+
+async function fillExtraPoster(film) {
+    const tmdbId = watchlistTmdb.get(film.slug);
+    if (!tmdbId || film.img.dataset.done) return;
+    film.img.dataset.done = '1';
+    const data = await sendMsg({ action: 'fetchPoster', tmdbId });
+    if (data?.posterPath) film.img.src = `https://image.tmdb.org/t/p/w185${data.posterPath}`;
+}
+
+async function scanAllPages(info) {
+    if (scan.running || scan.done) return;
+    scan.running = true;
+    scan.loaded = 0;
+    scan.total = info.last - 1;
+    renderStreamFilter();
+    const grid = filterGrid();
+    const template = grid?.querySelector('li');
+    try {
+        for (let n = 1; n <= info.last; n++) {
+            if (n === info.current) continue;
+            const { items, cached } = await fetchListPage(info.base, n);
+            const fresh = items.filter(f => !extraFilms.has(f.slug));
+            const onPage = new Set(qAll('watchlistItem').map(el => el.dataset.itemSlug || el.dataset.filmSlug));
+            for (const f of fresh) {
+                if (onPage.has(f.slug)) continue;
+                extraFilms.set(f.slug, f);
+                grid.appendChild(buildExtraFilm(f, template));
+            }
+            for (let i = 0; i < fresh.length; i += BATCH) {
+                await Promise.all(fresh.slice(i, i + BATCH).map(async f => {
+                    if (!f.li) return;
+                    const providers = await loadProviders(f.slug);
+                    if (providers) attachWatchlistBadge(f.li, providers);
+                }));
+                if (i + BATCH < fresh.length) await wait(BATCH_DELAY);
+            }
+            scan.loaded++;
+            filterBarSig = '';
+            renderStreamFilter();
+            if (!cached && n < info.last) await wait(PAGE_DELAY);
+        }
+        scan.done = true;
+    } catch (e) {
+        warnOnce('scan', 'could not load all pages: ' + e.message);
+    } finally {
+        scan.running = false;
+        filterBarSig = '';
+        renderStreamFilter();
+    }
 }
 
 function buildWatchlistBadge(posterEl, providers) {
