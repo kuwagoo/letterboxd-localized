@@ -122,7 +122,9 @@ const SEL = {
     synopsis:     ['.review.body-text.-prose.-hero.prettify', '.review.body-text.-hero', '.production-synopsis .body-text', '[class*="synopsis"] .body-text'],
     castList:     ['.cast-list', '#tab-cast .cast-list', '[class*="cast-list"]'],
     watchPanel:   ['section.watch-panel', '.watch-panel', '[class*="watch-panel"]'],
-    reviewHeader: ['.inline-production-masthead .name a', '.production-masthead .name a'],
+    reviewHeader: ['.inline-production-masthead .primaryname a', '.inline-production-masthead .name a', '.production-masthead .name a'],
+    // Film titles written as text in lists, diary rows, activity, search results... (the film page headline is handled separately)
+    textTitle:    ['.primaryname a[href*="/film/"]', '.film-title-wrapper a[href*="/film/"]'],
     watchlistItem:['.griditem [data-item-slug]', '.poster-grid [data-item-slug]', '.poster-list [data-item-slug]', 'li.griditem [data-film-slug]'],
 };
 
@@ -186,6 +188,8 @@ function processFilms() {
 
     processHeadline();
     processReviewHeader();
+    processReviewPagePanel();
+    processTextTitles();
 }
 
 // Escape TMDB-provided text before it goes into an HTML string (the site's tooltip reads data-original-title as HTML).
@@ -295,7 +299,8 @@ function addTitleToPoster(posterElement, localizedTitle) {
 // ── Film page headline ────────────────────────────────────────────────────────
 
 function processHeadline() {
-    if (!window.location.pathname.includes('/film/')) return;
+    // Only the film page itself (/film/slug/); review pages (/user/film/slug/) are handled by processReviewHeader.
+    if (!/^\/film\//.test(window.location.pathname)) return;
     const headline = q('headline', { expected: true });
     if (!headline || headline.classList.contains('processed-fr')) return;
 
@@ -555,6 +560,8 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
     const country = settings.language.split('-')[1] || 'FR';
     const section = document.createElement('section');
     section.className = 'loc-watch-panel';
+    // Review pages have a much narrower side column than the film page: use the compact layout there.
+    if (/^\/[^/]+\/film\//.test(location.pathname)) section.classList.add('-compact');
     const actions = document.createElement('div');
     actions.className = 'loc-watch-actions';
 
@@ -680,7 +687,7 @@ function buildSubtitlesButton(imdbId) {
     if (imdbId) {
         url = `https://www.opensubtitles.org/${lang2}/search/imdbid-${imdbId}/sublanguageid-${lang3}`;
     } else {
-        const headingEl = q('headline');
+        const headingEl = q('headline') || q('reviewHeader');
         const title = (headingEl && titleTextTarget(headingEl).getAttribute('data-fr-original-title') || headingEl?.innerText || '').trim();
         url = `https://www.opensubtitles.org/${lang2}/search/moviename-${title.replace(/\s+/g, '+')}/sublanguageid-${lang3}`;
     }
@@ -699,6 +706,8 @@ function processReviewHeader() {
     const header = q('reviewHeader');
     if (!header || header.classList.contains('processed-fr')) return;
 
+    // Outside a masthead (diary rows, lists...) the generic text-title pass takes over.
+    if (!header.closest('.inline-production-masthead')) return;
     header.classList.add('processed-fr');
     const href = header.getAttribute('href');
     if (!href?.includes('/film/')) return;
@@ -722,6 +731,49 @@ function processReviewHeader() {
             }
         }
     });
+}
+
+// Review pages (/user/film/slug/) show Letterboxd's own "Where to watch" panel: add ours next to it.
+// These pages carry no TMDB/IMDb link, so the ids come from the film page itself (same origin).
+async function processReviewPagePanel() {
+    const m = location.pathname.match(/^\/[^/]+\/film\/([^/]+)\//);
+    if (!m || document.querySelector('.loc-watch-panel') || document.body.dataset.frReviewPanel) return;
+    document.body.dataset.frReviewPanel = '1';
+    let tmdbId = null, imdbId = null;
+    try {
+        const html = await (await fetch(`/film/${m[1]}/`, { credentials: 'same-origin' })).text();
+        tmdbId = html.match(/themoviedb\.org\/movie\/(\d+)/)?.[1] || null;
+        imdbId = html.match(/imdb\.com\/title\/(tt\d+)/)?.[1] || null;
+    } catch (e) { /* fall back to the title lookup below */ }
+    if (!tmdbId) tmdbId = (await sendMsg({ action: 'fetchFrenchTitle', slug: m[1] }))?.tmdbId || null;
+    if (!tmdbId && !imdbId) return;
+    watchForPanel(tmdbId, imdbId);
+}
+
+// Generic pass: any film title written as text (lists, diary, activity, search results...) gets its localized title.
+function processTextTitles() {
+    if (settings.titleMode === 'off') return;
+    for (const sel of SEL.textTitle) {
+        document.querySelectorAll(sel + ':not(.processed-fr)').forEach(link => {
+            link.classList.add('processed-fr');
+            if (link.closest('.fr-headline-subtitle, .review-fr-subtitle')) return;
+            const href = link.getAttribute('href') || '';
+            const slug = (href.split('/film/')[1] || '').split('/')[0];
+            const original = link.textContent.trim();
+            if (!slug || !original) return;
+            chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
+                if (chrome.runtime.lastError || !response?.title || !link.isConnected) return;
+                if (norm(response.title) === norm(original) || settings.titleMode === 'off') return;
+                const sub = document.createElement('span');
+                sub.className = 'fr-text-subtitle';
+                sub.textContent = response.title;
+                link.after(sub);
+                const entry = { target: link, original, localized: response.title, sub };
+                titleHeadings.push(entry);
+                setHeadingMode(entry);
+            });
+        });
+    }
 }
 
 // ── Watchlist streaming icons ─────────────────────────────────────────────────
