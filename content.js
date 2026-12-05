@@ -178,9 +178,35 @@ function getOriginalPosterTitle(posterElement, frame) {
     return year ? `${name} (${year})` : name;
 }
 
+// Some pages (director filmographies) render the tooltip with the site's own tooltip widget, built from data we
+// cannot change after the fact. For those, remember which localized title is hovered and append it to the bubble.
+let hoveredLocalizedTitle = '';
+document.addEventListener('mouseover', (e) => {
+    const box = e.target.closest && e.target.closest('.film-poster, .poster');
+    const frame = box && (box.matches('a.frame') ? box : box.querySelector('a.frame'));
+    hoveredLocalizedTitle = (frame && frame.getAttribute('data-fr-localized-title')) || '';
+});
+new MutationObserver((mutations) => {
+    if (!hoveredLocalizedTitle) return;
+    for (const m of mutations) {
+        for (const node of m.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            const inner = node.classList.contains('twipsy-inner') ? node : node.querySelector('.twipsy-inner');
+            if (inner && !inner.textContent.includes(hoveredLocalizedTitle)) {
+                const sub = document.createElement('span');
+                sub.className = 'fr-tooltip-sourcetext';
+                sub.style.cssText = 'display:block; font-size:0.9em; font-style:italic; opacity:0.8;';
+                sub.textContent = hoveredLocalizedTitle;
+                inner.appendChild(sub);
+            }
+        }
+    }
+}).observe(document.body, { childList: true });
+
 function addTitleToPoster(posterElement, localizedTitle) {
     const frame = posterElement.tagName === 'A' ? posterElement : posterElement.querySelector('a.frame, a.film-poster, a[href*="/film/"]');
     if (frame) {
+        frame.setAttribute('data-fr-localized-title', localizedTitle);
         // On some pages (e.g. director filmographies) the link carries no title attribute, so the site's tooltip
         // builds its text from elsewhere. Rebuild the original "Name (Year)" text so we can append to it.
         const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || getOriginalPosterTitle(posterElement, frame);
