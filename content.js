@@ -164,14 +164,77 @@ function escapeHtml(str) {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// Some pages (director filmographies) render the tooltip with the site's own tooltip widget, built from data we
+// cannot change after the fact. For those, remember which localized title is hovered and append it to the bubble.
+let hoveredLocalizedTitle = '';
+let hoveredFrame = null;
+
+// Makes the site's bubble show exactly the hovered film's localized title: replaces a stale line left over from a
+// previously hovered film (the bubble element is reused) and adds the line when it is missing.
+function completeTooltipBubble() {
+    const inner = document.querySelector('.twipsy-inner');
+    if (!inner) return;
+    const lines = inner.querySelectorAll('.fr-tooltip-sourcetext');
+    let found = false;
+    lines.forEach((line) => {
+        if (hoveredLocalizedTitle && line.textContent === hoveredLocalizedTitle && !found) found = true;
+        else line.remove();
+    });
+    if (found || !hoveredLocalizedTitle) return;
+    if (inner.textContent.includes(hoveredLocalizedTitle)) {
+        // Some pages build the bubble from the link's title attribute, which makes "original + translation" run on
+        // one line. If the bubble is exactly that, rebuild it on two lines.
+        const text = inner.textContent;
+        const idx = text.lastIndexOf(hoveredLocalizedTitle);
+        const original = text.slice(0, idx).trim();
+        if (original && text.slice(idx + hoveredLocalizedTitle.length).trim() === '' && inner.children.length === 0) {
+            inner.textContent = original;
+        } else {
+            return;
+        }
+    }
+    const sub = document.createElement('span');
+    sub.className = 'fr-tooltip-sourcetext';
+    sub.style.cssText = 'display:block; font-size:0.9em; font-style:italic; opacity:0.8;';
+    sub.textContent = hoveredLocalizedTitle;
+    inner.appendChild(sub);
+}
+
+document.addEventListener('mouseover', (e) => {
+    const box = e.target.closest && e.target.closest('.film-poster, .poster');
+    const frame = box && (box.matches('a.frame') ? box : box.querySelector('a.frame'));
+    if (frame === hoveredFrame) return;
+    hoveredFrame = frame || null;
+    hoveredLocalizedTitle = (frame && frame.getAttribute('data-fr-localized-title')) || '';
+    completeTooltipBubble();
+    // Hovered before its title was fetched: fetch it now so the first hover is not missed.
+    const href = frame && frame.getAttribute('href');
+    if (frame && !hoveredLocalizedTitle && settings.enableTitle && href && href.includes('/film/')) {
+        const slug = href.split('/film/')[1].replace(/\//g, '');
+        chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
+            if (chrome.runtime.lastError || !response || !response.title) return;
+            frame.setAttribute('data-fr-localized-title', response.title);
+            if (hoveredFrame === frame) {
+                hoveredLocalizedTitle = response.title;
+                completeTooltipBubble();
+            }
+        });
+    }
+});
+new MutationObserver(() => completeTooltipBubble())
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+
 function addTitleToPoster(posterElement, localizedTitle) {
     const frame = posterElement.tagName === 'A' ? posterElement : posterElement.querySelector('a.frame, a.film-poster, a[href*="/film/"]');
     if (frame) {
+        frame.setAttribute('data-fr-localized-title', localizedTitle);
+        // On some pages (e.g. director filmographies) the link has no title attribute: the site draws its own bubble,
+        // which the hover handler above completes. Setting a title there would also show the browser's native tooltip.
         const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || "";
         if (originalTitle && !originalTitle.includes(localizedTitle)) {
             frame.setAttribute('data-original-title', `${originalTitle} <br/><span class="fr-tooltip-sourcetext" style="font-size:0.9em; font-style:italic; opacity:0.8; letter-spacing: 0.3px;">${escapeHtml(localizedTitle)}</span>`);
             frame.setAttribute('title', `${originalTitle} \n ${localizedTitle}`);
-        } else if (!originalTitle) {
+        } else if (!originalTitle && !posterElement.closest('[data-component-class="LazyPoster"]')) {
             frame.setAttribute('data-original-title', localizedTitle);
             frame.setAttribute('title', localizedTitle);
         }
