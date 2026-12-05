@@ -170,7 +170,7 @@ function getOriginalPosterTitle(posterElement, frame) {
     let name = holder && holder.getAttribute('data-film-name');
     let year = holder && holder.getAttribute('data-film-release-year');
     if (!name) {
-        const img = frame.querySelector('img[alt]');
+        const img = posterElement.querySelector('img[alt]') || frame.parentElement.querySelector('img[alt]');
         const alt = img ? img.getAttribute('alt') : '';
         if (alt) return alt.replace(/^Poster for\s+/i, '').trim();
         return '';
