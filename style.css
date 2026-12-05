@@ -301,6 +301,7 @@
     gap: 2px;
     z-index: 10;
     pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
 }
 
 .loc-watchlist-badge img {
@@ -309,7 +310,7 @@
     border-radius: 3px;
     object-fit: cover;
     display: block;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 2px 5px rgba(0, 0, 0, 0.85);
 }
 
 .loc-watchlist-more {
