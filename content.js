@@ -164,10 +164,26 @@ function escapeHtml(str) {
     return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// Best-effort "Name (Year)" for a poster whose link has no title attribute.
+function getOriginalPosterTitle(posterElement, frame) {
+    const holder = posterElement.closest('[data-film-name]') || posterElement.querySelector('[data-film-name]') || frame.closest('[data-film-name]');
+    let name = holder && holder.getAttribute('data-film-name');
+    let year = holder && holder.getAttribute('data-film-release-year');
+    if (!name) {
+        const img = frame.querySelector('img[alt]');
+        const alt = img ? img.getAttribute('alt') : '';
+        if (alt) return alt.replace(/^Poster for\s+/i, '').trim();
+        return '';
+    }
+    return year ? `${name} (${year})` : name;
+}
+
 function addTitleToPoster(posterElement, localizedTitle) {
     const frame = posterElement.tagName === 'A' ? posterElement : posterElement.querySelector('a.frame, a.film-poster, a[href*="/film/"]');
     if (frame) {
-        const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || "";
+        // On some pages (e.g. director filmographies) the link carries no title attribute, so the site's tooltip
+        // builds its text from elsewhere. Rebuild the original "Name (Year)" text so we can append to it.
+        const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || getOriginalPosterTitle(posterElement, frame);
         if (originalTitle && !originalTitle.includes(localizedTitle)) {
             frame.setAttribute('data-original-title', `${originalTitle} <br/><span class="fr-tooltip-sourcetext" style="font-size:0.9em; font-style:italic; opacity:0.8; letter-spacing: 0.3px;">${escapeHtml(localizedTitle)}</span>`);
             frame.setAttribute('title', `${originalTitle} \n ${localizedTitle}`);
