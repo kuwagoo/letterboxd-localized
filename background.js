@@ -41,6 +41,38 @@ const TTL = {
 
 const isExpired = (cached, ttl) => !cached?.cachedAt || (Date.now() - cached.cachedAt) > ttl;
 
+// Display languages offered in options.html (scripts/check.js keeps the two lists in sync).
+const SUPPORTED_LANGUAGES = [
+    'ar-AE', 'be-BY', 'bg-BG', 'bn-BD', 'bs-BA', 'ca-ES', 'cs-CZ', 'cy-GB', 'da-DK', 'de-DE',
+    'el-GR', 'en-US', 'eo-EO', 'es-ES', 'es-MX', 'et-EE', 'eu-ES', 'fa-IR', 'fi-FI', 'fr-FR',
+    'gl-ES', 'he-IL', 'hi-IN', 'hr-HR', 'hu-HU', 'id-ID', 'it-IT', 'ja-JP', 'ka-GE', 'kk-KZ',
+    'ko-KR', 'lt-LT', 'lv-LV', 'mk-MK', 'ml-IN', 'ms-MY', 'nb-NO', 'nl-NL', 'pl-PL', 'pt-BR',
+    'pt-PT', 'ro-RO', 'ru-RU', 'sk-SK', 'sl-SI', 'sq-AL', 'sr-RS', 'sv-SE', 'ta-IN', 'te-IN',
+    'th-TH', 'tl-PH', 'tr-TR', 'uk-UA', 'ur-PK', 'vi-VN', 'zh-CN', 'zh-TW', 'zu-ZA',
+];
+
+// Aliases for browser locale codes that differ from the TMDB-style codes used above.
+const LANGUAGE_ALIASES = { no: 'nb', nn: 'nb', iw: 'he', fil: 'tl', 'zh-hans': 'zh-CN', 'zh-hant': 'zh-TW', 'zh-hk': 'zh-TW', 'zh-mo': 'zh-TW', 'zh-sg': 'zh-CN' };
+
+// Map a browser locale (e.g. "en-GB", "pt", "zh-Hant") to one of the supported display languages.
+// Exact match first, then the first supported language with the same base language, then en-US.
+function pickLanguage(browserLocale) {
+    const raw = String(browserLocale || '').replace('_', '-').toLowerCase();
+    const mapped = (LANGUAGE_ALIASES[raw] || raw).toLowerCase();
+    const exact = SUPPORTED_LANGUAGES.find(c => c.toLowerCase() === mapped.toLowerCase());
+    if (exact) return exact;
+    const base = LANGUAGE_ALIASES[mapped.split('-')[0]] || mapped.split('-')[0];
+    return SUPPORTED_LANGUAGES.find(c => c.toLowerCase().startsWith(base + '-')) || 'en-US';
+}
+
+// On a fresh install, preselect the language of the browser. The user can change it in the popup.
+// Updates are left alone: existing users keep what they have.
+chrome.runtime.onInstalled.addListener(async details => {
+    if (details.reason !== 'install') return;
+    const { language } = await storageGet(['language']);
+    if (!language) chrome.storage.local.set({ language: pickLanguage(chrome.i18n.getUILanguage()) });
+});
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.action === "fetchFrenchTitle") {
         handleFetchLocalizedData(request.slug, request.imdbId, request.tmdbId, request.forceUpdate)

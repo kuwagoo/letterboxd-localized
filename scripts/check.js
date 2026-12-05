@@ -63,6 +63,20 @@ if (base) {
     }
 }
 
+// --- display languages: background.js list must match the options.html selector ---
+if (exists("background.js") && exists("options.html")) {
+    const bg = fs.readFileSync(path.join(ROOT, "background.js"), "utf8");
+    const html = fs.readFileSync(path.join(ROOT, "options.html"), "utf8");
+    const list = (bg.match(/SUPPORTED_LANGUAGES = \[([^\]]*)\]/) || [])[1];
+    if (!list) err("background.js: SUPPORTED_LANGUAGES not found");
+    else {
+        const inJs = list.match(/'([a-z]{2,3}-[A-Z]{2})'/g).map(x => x.slice(1, -1)).sort();
+        const sel = (html.match(/<select id="language"[\s\S]*?<\/select>/) || [""])[0];
+        const inHtml = [...sel.matchAll(/option value="([^"]+)"/g)].map(m => m[1]).sort();
+        if (JSON.stringify(inJs) !== JSON.stringify(inHtml)) err("background.js SUPPORTED_LANGUAGES and the options.html language selector differ");
+    }
+}
+
 // --- JS syntax ---
 const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "lbxd-check-"));
 for (const rel of ["background.js", "content.js", "options.js", "scripts/build.js", "scripts/check.js", "proxy/worker.js"]) {
