@@ -347,3 +347,83 @@
     color: #9ab;
     font-style: italic;
 }
+/* Streaming filter bar (watchlist + own lists) */
+.loc-filter-hidden {
+    display: none !important;
+}
+
+.loc-stream-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 14px;
+}
+
+.loc-stream-filter-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+    color: #678;
+    margin-right: 4px;
+}
+
+.loc-stream-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px 2px 2px;
+    border: 1px solid #456;
+    border-radius: 4px;
+    background: transparent;
+    color: #9ab;
+    font-size: 0.7rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.loc-stream-chip img {
+    width: 22px;
+    height: 22px;
+    border-radius: 3px;
+    object-fit: cover;
+    display: block;
+}
+
+.loc-stream-chip:hover {
+    border-color: #9ab;
+    color: #fff;
+}
+
+.loc-stream-chip.-on {
+    border-color: #00e054;
+    color: #fff;
+    background: rgba(0, 224, 84, 0.12);
+}
+
+.loc-stream-action {
+    margin-left: 4px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 3px;
+    background: #456;
+    color: #fff;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    cursor: pointer;
+}
+
+.loc-stream-action:hover:not(:disabled) {
+    background: #567;
+}
+
+.loc-stream-action:disabled {
+    opacity: 0.7;
+    cursor: default;
+}
+
+/* Poster cards added from other pages (filter) */
+.loc-extra .poster {
+    position: relative;
+}

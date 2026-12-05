@@ -99,6 +99,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             .catch(error => sendResponse({ error: error.message }));
         return true;
     }
+    if (request.action === "fetchPoster") {
+        handleFetchPoster(request.tmdbId)
+            .then(sendResponse)
+            .catch(error => sendResponse({ error: error.message }));
+        return true;
+    }
     if (request.action === "fetchTrailer") {
         handleFetchTrailer(request.tmdbId, request.language)
             .then(sendResponse)
@@ -210,6 +216,20 @@ async function handleFetchWatchProviders(tmdbId) {
 
     const json = await tmdbFetch(`/3/movie/${tmdbId}/watch/providers`);
     const result = { results: json.results || {}, cachedAt: Date.now() };
+    await new Promise(resolve => chrome.storage.local.set({ [cacheKey]: result }, resolve));
+    return result;
+}
+
+// Poster path only (used by the watchlist streaming filter for films loaded from other pages).
+async function handleFetchPoster(tmdbId) {
+    if (!tmdbId) return { error: 'No TMDB ID' };
+
+    const cacheKey = `poster_v1_${tmdbId}`;
+    const { [cacheKey]: cached } = await storageGet([cacheKey]);
+    if (cached && !isExpired(cached, TTL.title)) return cached;
+
+    const json = await tmdbFetch(`/3/movie/${tmdbId}`);
+    const result = { posterPath: json.poster_path || null, cachedAt: Date.now() };
     await new Promise(resolve => chrome.storage.local.set({ [cacheKey]: result }, resolve));
     return result;
 }
