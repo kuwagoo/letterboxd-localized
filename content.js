@@ -274,13 +274,13 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
             let st = condensedState.get(p);
             if (!st) {
                 const control = p.querySelector('.condense_control');
-                const keep = control ? control.cloneNode(true) : null;
+                const keep = control || null; // keep the real node: the plugin's click handler is bound to it
                 const origLen = (p.textContent || '').replace(control ? control.textContent : '', '').length;
-                st = { nodes: Array.from(p.childNodes).map(n => n.cloneNode(true)), keep, origLen };
+                st = { nodes: Array.from(p.childNodes), keep, origLen };
                 condensedState.set(p, st);
             }
             if (!showingTranslated) {
-                p.replaceChildren(...st.nodes.map(n => n.cloneNode(true)));
+                p.replaceChildren(...st.nodes);
                 return;
             }
             let text = overview;
@@ -288,7 +288,7 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
                 text = text.slice(0, st.origLen).replace(/\s+\S*$/, '').replace(/[\s,.;:!?]+$/, '') + '\u2026 ';
             }
             const nodes = [document.createTextNode(text)];
-            if (st.keep) nodes.push(st.keep.cloneNode(true));
+            if (st.keep) nodes.push(st.keep);
             p.replaceChildren(...nodes);
         });
     };
