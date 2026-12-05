@@ -107,13 +107,37 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
 });
 
+// Exact TMDB id of a film from its Letterboxd page (the title search below can pick a lookalike, e.g. a series or a stage show).
+// Kept in storage so each film costs one page fetch.
+async function resolveTmdbId(slug) {
+    if (!slug || !/^[a-z0-9-]+$/i.test(slug)) return null;
+    const key = `tmdbid_v1_${slug}`;
+    const { [key]: cached } = await storageGet([key]);
+    if (cached) return cached;
+    try {
+        const res = await fetch(`https://letterboxd.com/film/${slug}/`, { credentials: 'omit' });
+        if (!res.ok) return null;
+        // No TMDB movie link on the page (series, unlisted entry): remember it rather than guess with a title search.
+        const id = (await res.text()).match(/themoviedb\.org\/movie\/(\d+)/)?.[1] || 'none';
+        await new Promise(resolve => chrome.storage.local.set({ [key]: id }, resolve));
+        return id;
+    } catch (e) {
+        return null;
+    }
+}
+
 async function handleFetchLocalizedData(slug, imdbId = null, tmdbId = null, forceUpdate = false) {
     try {
         const { language = 'fr-FR' } = await storageGet(['language']);
-        const cacheKey = `${language}_cache_v4_${slug}`;
+        const cacheKey = `${language}_cache_v6_${slug}`;
 
         const { [cacheKey]: cachedData } = await storageGet([cacheKey]);
         if (cachedData && !forceUpdate && !isExpired(cachedData, TTL.title)) return cachedData;
+
+        if (!tmdbId && !imdbId) {
+            tmdbId = await resolveTmdbId(slug);
+            if (tmdbId === 'none') return { title: null };
+        }
 
         const slugParts = slug ? slug.split('-') : [];
         let queryYear = null;
