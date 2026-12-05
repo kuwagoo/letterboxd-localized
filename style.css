@@ -200,6 +200,16 @@
 }
 
 /* Subtitle on the film page (header) */
+/* Localized title under a film title written as text (lists, diary, activity, search) */
+.fr-text-subtitle {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: normal;
+    font-style: italic;
+    color: #9ab;
+    font-family: "Graphik-Regular-Web", sans-serif;
+}
+
 .fr-headline-subtitle {
     font-size: 1.1rem;
     color: #9ab;
@@ -336,13 +346,4 @@
     font-family: "Graphik-Regular-Web", sans-serif;
     color: #9ab;
     font-style: italic;
-}
-/* Localized title under a film title written as text (lists, diary, activity, search) */
-.fr-text-subtitle {
-    display: block;
-    font-size: 0.75rem;
-    font-weight: normal;
-    font-style: italic;
-    color: #9ab;
-    font-family: "Graphik-Regular-Web", sans-serif;
 }
