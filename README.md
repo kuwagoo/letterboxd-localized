@@ -32,7 +32,7 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 
 ![Cast grid](screen/04-screenshot-cast-grid.png)
 ![Streaming availability](screen/07-screenshot-streaming.png)
-![Watchlist icons](screen/05-screenshot-watchlist.png)
+![Translated titles on hover](screen/05-screenshot-tooltips.png)
 ![Options panel](screen/06-screenshot-options.png)
 
 ---
