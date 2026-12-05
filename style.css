@@ -81,7 +81,9 @@
 .loc-watch-panel {
     margin-top: 1px;
     padding: 15px;
-    background: #14181c;
+    background: #1b222a;
+    border: 1px solid #2c3440;
+    border-radius: 6px;
 }
 
 .loc-watch-header {
@@ -89,23 +91,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-}
-
-.loc-watch-trailer {
-    font-size: 0.7rem;
-    font-weight: 600;
-    color: #567;
-    text-decoration: none;
-    letter-spacing: 0.3px;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    transition: color 0.15s;
-    flex-shrink: 0;
-}
-
-.loc-watch-trailer:hover {
-    color: #00e054;
 }
 
 .loc-watch-title {
@@ -135,11 +120,21 @@
 }
 
 .loc-watch-type {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     font-size: 0.68rem;
     font-weight: 600;
-    color: #456;
+    color: #678;
     text-transform: uppercase;
     letter-spacing: 0.6px;
+}
+
+.loc-watch-type::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #2c3440;
 }
 
 .loc-watch-list {
@@ -162,6 +157,7 @@
 .loc-watch-service:hover {
     opacity: 0.85;
     box-shadow: 0 0 0 2px #00e054;
+    transform: translateY(-1px);
 }
 
 .loc-watch-logo {
@@ -212,33 +208,88 @@
     font-style: italic;
 }
 
-/* OpenSubtitles button */
-.loc-subtitles {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid #1f2831;
+/* Empty state when no provider is found */
+.loc-watch-empty {
+    margin: 0;
+    font-size: 0.78rem;
+    color: #678;
 }
 
-.loc-subtitles-btn {
-    display: inline-flex;
+/* Action buttons (trailer, subtitles): same fixed height */
+.loc-watch-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #2c3440;
+}
+
+.loc-watch-actions:empty {
+    display: none;
+}
+
+.loc-watch-panel > .loc-watch-actions:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.loc-watch-action {
+    display: flex;
     align-items: center;
-    gap: 7px;
-    color: #567;
-    text-decoration: none;
+    gap: 9px;
+    box-sizing: border-box;
+    height: 36px;
+    line-height: 20px;
+    padding: 0 10px;
+    background: #2c3440;
+    border-radius: 4px;
+    color: #cde;
     font-size: 0.78rem;
     font-weight: 600;
-    letter-spacing: 0.3px;
-    transition: color 0.15s;
-    padding: 4px 0;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
 }
 
-.loc-subtitles-btn:hover {
-    color: #9ab;
+.loc-watch-action:hover {
+    background: #3a4553;
+    color: #fff;
 }
 
-.loc-subtitles-btn svg {
-    flex-shrink: 0;
-    opacity: 0.7;
+.loc-watch-action.is-disabled {
+    background: transparent;
+    border: 1px dashed #2c3440;
+    color: #678;
+    cursor: default;
+}
+
+.loc-watch-action.is-disabled:hover {
+    background: transparent;
+    color: #678;
+}
+
+.loc-watch-action.is-disabled .loc-watch-icon {
+    filter: grayscale(1);
+    opacity: 0.5;
+}
+
+.loc-watch-icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+.loc-watch-icon.loc-icon-yt {
+    height: 14px;
+}
+
+.loc-watch-chevron {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    color: #678;
 }
 
 /* Watchlist streaming badges */

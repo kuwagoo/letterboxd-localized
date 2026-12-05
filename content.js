@@ -74,7 +74,7 @@ function applyLiveSetting(key, value) {
         case 'enableTrailer':
             show('.loc-watch-trailer', value); break;
         case 'enableSubtitles':
-            show('.loc-subtitles', value); break;
+            show('.loc-subtitles-btn', value); break;
         case 'enableWatchlistStreaming':
             show('.loc-watchlist-badge', value); break;
     }
@@ -358,6 +358,11 @@ function processCastList(tmdbId) {
 
 // ── Streaming + Subtitles panel ───────────────────────────────────────────────
 
+// Inline icons (simple generic shapes: play button, closed-captions badge, chevron)
+const ICON_YOUTUBE = '<svg class="loc-watch-icon loc-icon-yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>';
+const ICON_SUBTITLES = '<svg class="loc-watch-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3.5" fill="none" stroke="#00e054" stroke-width="2"/><path d="M10.2 10.2a2.2 2.2 0 1 0 0 3.6M16.6 10.2a2.2 2.2 0 1 0 0 3.6" fill="none" stroke="#00e054" stroke-width="2" stroke-linecap="round"/></svg>';
+const ICON_CHEVRON = '<svg class="loc-watch-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
 function watchForPanel(tmdbId, imdbId) {
     if (document.querySelector('.loc-watch-panel')) return;
 
@@ -400,61 +405,77 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
     const country = settings.language.split('-')[1] || 'FR';
     const section = document.createElement('section');
     section.className = 'loc-watch-panel';
+    const actions = document.createElement('div');
+    actions.className = 'loc-watch-actions';
 
     if (settings.enableStreaming && tmdbId) {
         chrome.runtime.sendMessage({ action: 'fetchWatchProviders', tmdbId }, (response) => {
+            // Only claim "not available" when TMDB really answered (not on a network/API error)
             if (!chrome.runtime.lastError && response?.results) {
-                const cd = response.results[country];
-                if (cd) {
-                    const streaming = cd.flatrate || [];
-                    const vodMap = new Map();
-                    (cd.rent || []).forEach(p => vodMap.set(p.provider_id, { ...p }));
-                    (cd.buy  || []).forEach(p => {
-                        if (!vodMap.has(p.provider_id)) vodMap.set(p.provider_id, { ...p });
-                    });
-                    const vod = [...vodMap.values()];
+                const cd = response.results[country] || {};
+                const streaming = cd.flatrate || [];
+                const vodMap = new Map();
+                (cd.rent || []).forEach(p => vodMap.set(p.provider_id, { ...p }));
+                (cd.buy  || []).forEach(p => {
+                    if (!vodMap.has(p.provider_id)) vodMap.set(p.provider_id, { ...p });
+                });
+                const vod = [...vodMap.values()];
 
-                    if (streaming.length || vod.length) {
-                        const header = document.createElement('div');
-                        header.className = 'loc-watch-header';
-                        const h3 = document.createElement('h3');
-                        h3.className = 'loc-watch-title';
-                        const countrySpan = document.createElement('span');
-                        countrySpan.className = 'loc-watch-country';
-                        countrySpan.textContent = country;
-                        h3.append('Streaming ', countrySpan);
-                        header.appendChild(h3);
-                        section.appendChild(header);
+                const header = document.createElement('div');
+                header.className = 'loc-watch-header';
+                const h3 = document.createElement('h3');
+                h3.className = 'loc-watch-title';
+                const countrySpan = document.createElement('span');
+                countrySpan.className = 'loc-watch-country';
+                countrySpan.textContent = country;
+                h3.append('Streaming ', countrySpan);
+                header.appendChild(h3);
+                section.appendChild(header);
 
-                        const body = document.createElement('div');
-                        body.className = 'loc-watch-body';
-                        if (streaming.length) body.appendChild(buildProviderGroup(streaming, 'Stream', cd.link));
-                        if (vod.length)       body.appendChild(buildProviderGroup(vod, 'Rent / Buy', cd.link));
-                        section.appendChild(body);
-
-                        if (settings.enableTrailer) {
-                            chrome.runtime.sendMessage({ action: 'fetchTrailer', tmdbId, language: settings.language }, (res) => {
-                                if (res?.key) {
-                                    const a = document.createElement('a');
-                                    a.className = 'loc-watch-trailer';
-                                    a.href = `https://www.youtube.com/watch?v=${res.key}`;
-                                    a.target = '_blank';
-                                    a.rel = 'noopener noreferrer';
-                                    a.title = res.name || 'Trailer';
-                                    a.innerHTML = `<svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg> Trailer`;
-                                    header.appendChild(a);
-                                }
-                            });
-                        }
-                    }
+                const body = document.createElement('div');
+                body.className = 'loc-watch-body';
+                if (streaming.length) body.appendChild(buildProviderGroup(streaming, 'Stream', cd.link));
+                if (vod.length)       body.appendChild(buildProviderGroup(vod, 'Rent / Buy', cd.link));
+                if (!streaming.length && !vod.length) {
+                    const empty = document.createElement('p');
+                    empty.className = 'loc-watch-empty';
+                    empty.textContent = `Not available to stream in ${country}`;
+                    body.appendChild(empty);
                 }
+                section.appendChild(body);
             }
-            if (settings.enableSubtitles) section.appendChild(buildSubtitlesButton(imdbId));
-            if (section.children.length) watchPanel.after(section);
+
+            if (settings.enableTrailer) {
+                chrome.runtime.sendMessage({ action: 'fetchTrailer', tmdbId, language: settings.language }, (res) => {
+                    // An API error shows nothing; only a real "no trailer" answer shows the disabled state
+                    if (chrome.runtime.lastError || !res || res.error) return;
+                    let el;
+                    if (res.key) {
+                        el = document.createElement('a');
+                        el.href = `https://www.youtube.com/watch?v=${res.key}`;
+                        el.target = '_blank';
+                        el.rel = 'noopener noreferrer';
+                        el.title = res.name || 'Trailer';
+                        el.innerHTML = `${ICON_YOUTUBE}<span>Watch trailer</span>${ICON_CHEVRON}`;
+                    } else {
+                        el = document.createElement('span');
+                        el.className = 'is-disabled';
+                        el.innerHTML = `${ICON_YOUTUBE}<span>No trailer found</span>`;
+                    }
+                    el.classList.add('loc-watch-action', 'loc-watch-trailer');
+                    actions.prepend(el);
+                });
+            }
+            if (settings.enableSubtitles) actions.appendChild(buildSubtitlesButton(imdbId));
+            if (section.children.length || actions.children.length || settings.enableTrailer) {
+                section.appendChild(actions);
+                watchPanel.after(section);
+            }
         });
     } else {
         if (settings.enableSubtitles) {
-            section.appendChild(buildSubtitlesButton(imdbId));
+            actions.appendChild(buildSubtitlesButton(imdbId));
+            section.appendChild(actions);
             watchPanel.after(section);
         }
     }
@@ -513,21 +534,15 @@ function buildSubtitlesButton(imdbId) {
         url = `https://www.opensubtitles.org/${lang2}/search/moviename-${title.replace(/\s+/g, '+')}/sublanguageid-${lang3}`;
     }
 
-    const wrapper = document.createElement('div');
-    wrapper.className = 'loc-subtitles';
-
     const btn = document.createElement('a');
-    btn.className = 'loc-subtitles-btn';
+    btn.className = 'loc-watch-action loc-subtitles-btn';
     btn.href = url;
     btn.target = '_blank';
     btn.rel = 'noopener noreferrer';
-    btn.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 15h4M15 15h2M7 11h2M13 11h4"/></svg>Find subtitles on OpenSubtitles`;
-
-    wrapper.appendChild(btn);
-    return wrapper;
+    btn.innerHTML = `${ICON_SUBTITLES}<span>Find subtitles</span>${ICON_CHEVRON}`;
+    btn.title = 'Find subtitles on OpenSubtitles';
+    return btn;
 }
-
-// ── Review header ─────────────────────────────────────────────────────────────
 
 function processReviewHeader() {
     const header = q('reviewHeader');
