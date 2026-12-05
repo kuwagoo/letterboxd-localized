@@ -180,7 +180,19 @@ function completeTooltipBubble() {
         if (hoveredLocalizedTitle && line.textContent === hoveredLocalizedTitle && !found) found = true;
         else line.remove();
     });
-    if (found || !hoveredLocalizedTitle || inner.textContent.includes(hoveredLocalizedTitle)) return;
+    if (found || !hoveredLocalizedTitle) return;
+    if (inner.textContent.includes(hoveredLocalizedTitle)) {
+        // Some pages build the bubble from the link's title attribute, which makes "original + translation" run on
+        // one line. If the bubble is exactly that, rebuild it on two lines.
+        const text = inner.textContent;
+        const idx = text.lastIndexOf(hoveredLocalizedTitle);
+        const original = text.slice(0, idx).trim();
+        if (original && text.slice(idx + hoveredLocalizedTitle.length).trim() === '' && inner.children.length === 0) {
+            inner.textContent = original;
+        } else {
+            return;
+        }
+    }
     const sub = document.createElement('span');
     sub.className = 'fr-tooltip-sourcetext';
     sub.style.cssText = 'display:block; font-size:0.9em; font-style:italic; opacity:0.8;';
