@@ -681,6 +681,17 @@ function isOwnWatchlist() {
     return document.body.classList.contains('my-watchlist');
 }
 
+// A list page (/user/list/slug/) belonging to the logged-in user.
+function isOwnList() {
+    const m = location.pathname.match(/^\/([^/]+)\/list\/[^/]+/);
+    if (!m) return false;
+    if (document.body.classList.contains('my-list')) return true;
+    const me = document.body.dataset.owner || document.querySelector('.main-nav .nav-account a[href^="/"], .navitem.-account a[href^="/"]')?.getAttribute('href')?.split('/')[1];
+    return !!me && me.toLowerCase() === m[1].toLowerCase();
+}
+
+const MAX_BADGE_ICONS = 5;
+
 // Idempotent: called on load AND on every DOM mutation (scroll,
 // page/filter change). Letterboxd may redraw a poster afterwards:
 // we rely on the badge's presence, and responses are kept in memory.
@@ -689,7 +700,7 @@ const watchlistTries = new Map();     // slug -> failure count
 let watchlistRunning = false;
 let watchlistRerun = false;
 async function processWatchlistPage() {
-    if (!settings.enableWatchlistStreaming || !isOwnWatchlist()) return;
+    if (!settings.enableWatchlistStreaming || !(isOwnWatchlist() || isOwnList())) return;
     if (watchlistRunning) { watchlistRerun = true; return; }
     watchlistRunning = true;
     try {
@@ -749,7 +760,7 @@ function buildWatchlistBadge(posterEl, providers) {
     const badge = document.createElement('div');
     badge.className = 'loc-watchlist-badge';
 
-    providers.slice(0, 3).forEach(p => {
+    providers.slice(0, MAX_BADGE_ICONS).forEach(p => {
         if (!p.logo_path) return;
         const img = document.createElement('img');
         img.src = `https://image.tmdb.org/t/p/w45${p.logo_path}`;
@@ -759,10 +770,10 @@ function buildWatchlistBadge(posterEl, providers) {
         badge.appendChild(img);
     });
 
-    if (providers.length > 3) {
+    if (providers.length > MAX_BADGE_ICONS) {
         const more = document.createElement('span');
         more.className = 'loc-watchlist-more';
-        more.textContent = `+${providers.length - 3}`;
+        more.textContent = `+${providers.length - MAX_BADGE_ICONS}`;
         badge.appendChild(more);
     }
 
