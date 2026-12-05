@@ -11,7 +11,7 @@ const LANG3 = {
 };
 
 const settings = {
-    enableTitle: true,
+    titleMode: 'both',   // 'off' | 'both' (original + localized) | 'localized' (localized only)
     enableSynopsis: true,
     enableCastPhotos: true,
     enableStreaming: true,
@@ -34,8 +34,10 @@ const sendMsg = msg => new Promise(resolve => {
     }
 });
 
-chrome.storage.local.get(Object.keys(settings), result => {
+chrome.storage.local.get([...Object.keys(settings), 'enableTitle'], result => {
     Object.keys(settings).forEach(k => { if (result[k] !== undefined) settings[k] = result[k]; });
+    // Settings saved before the 3-way title mode existed: the old on/off toggle maps to off / both.
+    if (result.titleMode === undefined && result.enableTitle === false) settings.titleMode = 'off';
     // Trigger watchlist streaming icons once settings are loaded
     processWatchlistPage();
 });
@@ -61,8 +63,8 @@ function applyLiveSetting(key, value) {
         document.querySelectorAll(selector).forEach(el => { el.style.display = visible ? '' : 'none'; });
 
     switch (key) {
-        case 'enableTitle':
-            show('.fr-headline-subtitle, .review-fr-subtitle', value); break;
+        case 'titleMode':
+            applyTitleModeToHeadings(); break;
         case 'enableCastPhotos':
             show('.loc-cast-grid', value); break;
         case 'enableStreaming':
@@ -80,6 +82,33 @@ function applyLiveSetting(key, value) {
     }
 }
 
+
+// ── Title display mode ────────────────────────────────────────────────────────
+// 'off': nothing is injected. 'both': original title + localized title. 'localized': localized title only.
+
+// Trailing " (2020)" of a tooltip like "Original (2020)", kept when the localized title replaces the original.
+const yearSuffix = text => (String(text).match(/\s*\(\d{4}\)\s*$/) || [''])[0];
+
+// Headings (film page, reviews) remember both versions so the mode can change live, without a reload.
+const titleHeadings = []; // { target, original, localized, sub }
+
+function setHeadingMode({ target, original, localized, sub }) {
+    const mode = settings.titleMode;
+    const text = mode === 'localized' ? localized : original;
+    // Only the title text is swapped, any other element inside the heading is left alone.
+    const node = target.children.length
+        ? [...target.childNodes].find(n => n.nodeType === 3 && n.textContent.trim())
+        : target;
+    if (node) node.textContent = text;
+    if (sub) sub.style.display = mode === 'both' ? '' : 'none';
+}
+
+function applyTitleModeToHeadings() {
+    titleHeadings.forEach(h => { if (h.target.isConnected) setHeadingMode(h); });
+}
+
+// Element that holds the title text itself, whatever the wrapping.
+const titleTextTarget = el => el.querySelector('.name') || el;
 
 // ── Letterboxd selectors (centralized, with fallbacks) ────────────────────
 // If Letterboxd changes its HTML, a clear warning appears in the console
@@ -147,7 +176,7 @@ function processFilms() {
             }
         }
 
-        if (slug && settings.enableTitle) {
+        if (slug && settings.titleMode !== 'off') {
             chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
                 if (chrome.runtime.lastError) return;
                 if (response && response.title) addTitleToPoster(poster, response.title, response.lang);
@@ -174,6 +203,12 @@ let hoveredFrame = null;
 function completeTooltipBubble() {
     const inner = document.querySelector('.twipsy-inner');
     if (!inner) return;
+    if (settings.titleMode === 'localized') {
+        // Localized only: the bubble shows the localized title (and the year, if any) instead of the original.
+        if (!hoveredLocalizedTitle || inner.textContent.includes(hoveredLocalizedTitle)) return;
+        inner.textContent = hoveredLocalizedTitle + yearSuffix(inner.textContent);
+        return;
+    }
     const lines = inner.querySelectorAll('.fr-tooltip-sourcetext');
     let found = false;
     lines.forEach((line) => {
@@ -209,7 +244,7 @@ document.addEventListener('mouseover', (e) => {
     completeTooltipBubble();
     // Hovered before its title was fetched: fetch it now so the first hover is not missed.
     const href = frame && frame.getAttribute('href');
-    if (frame && !hoveredLocalizedTitle && settings.enableTitle && href && href.includes('/film/')) {
+    if (frame && !hoveredLocalizedTitle && settings.titleMode !== 'off' && href && href.includes('/film/')) {
         const slug = href.split('/film/')[1].replace(/\//g, '');
         chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
             if (chrome.runtime.lastError || !response || !response.title) return;
@@ -231,7 +266,11 @@ function addTitleToPoster(posterElement, localizedTitle) {
         // On some pages (e.g. director filmographies) the link has no title attribute: the site draws its own bubble,
         // which the hover handler above completes. Setting a title there would also show the browser's native tooltip.
         const originalTitle = frame.getAttribute('data-original-title') || frame.getAttribute('title') || "";
-        if (originalTitle && !originalTitle.includes(localizedTitle)) {
+        if (originalTitle && settings.titleMode === 'localized') {
+            const replaced = localizedTitle + yearSuffix(originalTitle);
+            frame.setAttribute('data-original-title', escapeHtml(replaced));
+            frame.setAttribute('title', replaced);
+        } else if (originalTitle && !originalTitle.includes(localizedTitle)) {
             frame.setAttribute('data-original-title', `${originalTitle} <br/><span class="fr-tooltip-sourcetext" style="font-size:0.9em; font-style:italic; opacity:0.8; letter-spacing: 0.3px;">${escapeHtml(localizedTitle)}</span>`);
             frame.setAttribute('title', `${originalTitle} \n ${localizedTitle}`);
         } else if (!originalTitle && !posterElement.closest('[data-component-class="LazyPoster"]')) {
@@ -239,7 +278,9 @@ function addTitleToPoster(posterElement, localizedTitle) {
             frame.setAttribute('title', localizedTitle);
         }
         const frameTitleSpan = frame.querySelector('.frame-title');
-        if (frameTitleSpan && !frameTitleSpan.textContent.includes(localizedTitle)) {
+        if (frameTitleSpan && settings.titleMode === 'localized') {
+            frameTitleSpan.textContent = localizedTitle;
+        } else if (frameTitleSpan && !frameTitleSpan.textContent.includes(localizedTitle)) {
             const originalText = frameTitleSpan.textContent;
             const italic = document.createElement('i');
             italic.className = 'fr-tooltip-sourcetext';
@@ -282,7 +323,7 @@ function processHeadline() {
     chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug, imdbId, tmdbId, forceUpdate: true }, (response) => {
         if (chrome.runtime.lastError || !response) return;
 
-        if (settings.enableTitle && response.title) {
+        if (settings.titleMode !== 'off' && response.title) {
             const localizedNorm = norm(response.title);
             const alreadyShown = norm(headline.innerText) === localizedNorm;
             const originalNameEl = q('originalName');
@@ -292,6 +333,11 @@ function processHeadline() {
                 sub.className = 'fr-headline-subtitle';
                 sub.innerText = response.title;
                 headline.parentNode.appendChild(sub);
+                const target = titleTextTarget(headline);
+                target.setAttribute('data-fr-original-title', target.textContent);
+                const entry = { target, original: target.textContent, localized: response.title, sub };
+                titleHeadings.push(entry);
+                setHeadingMode(entry);
             }
         }
 
@@ -634,7 +680,8 @@ function buildSubtitlesButton(imdbId) {
     if (imdbId) {
         url = `https://www.opensubtitles.org/${lang2}/search/imdbid-${imdbId}/sublanguageid-${lang3}`;
     } else {
-        const title = q('headline')?.innerText?.trim() || '';
+        const headingEl = q('headline');
+        const title = (headingEl && titleTextTarget(headingEl).getAttribute('data-fr-original-title') || headingEl?.innerText || '').trim();
         url = `https://www.opensubtitles.org/${lang2}/search/moviename-${title.replace(/\s+/g, '+')}/sublanguageid-${lang3}`;
     }
 
@@ -661,7 +708,7 @@ function processReviewHeader() {
 
     const slug = parts[1].replace(/\//g, '');
     chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
-        if (!response?.title) return;
+        if (!response?.title || settings.titleMode === 'off') return;
         const masthead = header.closest('.inline-production-masthead');
         if (masthead && masthead.nextElementSibling?.className !== 'review-fr-subtitle') {
             if (header.innerText.trim() !== response.title) {
@@ -669,6 +716,9 @@ function processReviewHeader() {
                 sub.className = 'review-fr-subtitle';
                 sub.innerText = response.title;
                 masthead.parentNode.insertBefore(sub, masthead.nextSibling);
+                const entry = { target: header, original: header.innerText.trim(), localized: response.title, sub };
+                titleHeadings.push(entry);
+                setHeadingMode(entry);
             }
         }
     });

@@ -68,6 +68,13 @@ function pickLanguage(browserLocale) {
 // On a fresh install, preselect the language of the browser. The user can change it in the popup.
 // Updates are left alone: existing users keep what they have.
 chrome.runtime.onInstalled.addListener(async details => {
+    // The old "localized title" on/off toggle became a 3-way mode: on -> both titles, off -> off.
+    const old = await storageGet(['enableTitle', 'titleMode']);
+    if (old.titleMode === undefined && old.enableTitle !== undefined) {
+        await chrome.storage.local.set({ titleMode: old.enableTitle ? 'both' : 'off' });
+    }
+    if (old.enableTitle !== undefined) await chrome.storage.local.remove('enableTitle');
+
     if (details.reason !== 'install') return;
     const { language } = await storageGet(['language']);
     if (!language) chrome.storage.local.set({ language: pickLanguage(chrome.i18n.getUILanguage()) });

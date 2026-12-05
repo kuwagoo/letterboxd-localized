@@ -47,7 +47,6 @@ document.getElementById('save').addEventListener('click', () => {
 
 // Load saved settings
 const toggleDefaults = {
-    enableTitle: true,
     enableSynopsis: true,
     enableCastPhotos: true,
     enableStreaming: true,
@@ -57,7 +56,9 @@ const toggleDefaults = {
     enableWatchlistStreaming: true,
 };
 
-chrome.storage.local.get(['tmdbApiKey', 'language', ...Object.keys(toggleDefaults)], (result) => {
+chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', ...Object.keys(toggleDefaults)], (result) => {
+    // Title mode (off / both / localized); falls back on the old on/off toggle for settings saved before it existed.
+    document.getElementById('opt-titleMode').value = result.titleMode || (result.enableTitle === false ? 'off' : 'both');
     if (result.tmdbApiKey) apiKeyInput.value = result.tmdbApiKey;
     const lang = result.language || 'fr-FR';
     document.getElementById('language').value = lang;
@@ -82,6 +83,15 @@ document.getElementById('language').addEventListener('change', () => {
     }
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
         if (tab?.id) chrome.tabs.sendMessage(tab.id, { action: 'applyLiveSetting', key: 'language', value: lang }).catch(() => {});
+    });
+});
+
+// Auto-save the title mode
+document.getElementById('opt-titleMode').addEventListener('change', (e) => {
+    const value = e.target.value;
+    chrome.storage.local.set({ titleMode: value });
+    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+        if (tab?.id) chrome.tabs.sendMessage(tab.id, { action: 'applyLiveSetting', key: 'titleMode', value }).catch(() => {});
     });
 });
 
