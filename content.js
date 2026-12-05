@@ -560,6 +560,8 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
     const country = settings.language.split('-')[1] || 'FR';
     const section = document.createElement('section');
     section.className = 'loc-watch-panel';
+    // Review pages have a much narrower side column than the film page: use the compact layout there.
+    if (/^\/[^/]+\/film\//.test(location.pathname)) section.classList.add('-compact');
     const actions = document.createElement('div');
     actions.className = 'loc-watch-actions';
 

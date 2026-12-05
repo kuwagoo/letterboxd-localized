@@ -302,6 +302,41 @@
     color: #678;
 }
 
+/* Compact layout (review pages: narrow side column) */
+.loc-watch-panel.-compact {
+    padding: 10px;
+}
+
+.loc-watch-panel.-compact .loc-watch-list {
+    grid-template-columns: repeat(auto-fill, minmax(32px, 1fr));
+    gap: 5px;
+}
+
+.loc-watch-panel.-compact .loc-watch-service {
+    border-radius: 6px;
+}
+
+.loc-watch-panel.-compact .loc-watch-action {
+    height: 30px;
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+.loc-watch-panel.-compact .loc-watch-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.loc-watch-panel.-compact .loc-watch-icon.loc-icon-yt {
+    height: 12px;
+}
+
+.loc-watch-panel.-compact .loc-watch-chevron {
+    display: none;
+}
+
 /* Watchlist streaming badges */
 .loc-watchlist-badge {
     position: absolute;
