@@ -167,22 +167,50 @@ function escapeHtml(str) {
 // Some pages (director filmographies) render the tooltip with the site's own tooltip widget, built from data we
 // cannot change after the fact. For those, remember which localized title is hovered and append it to the bubble.
 let hoveredLocalizedTitle = '';
-document.addEventListener('mouseover', (e) => {
-    const box = e.target.closest && e.target.closest('.film-poster, .poster');
-    const frame = box && (box.matches('a.frame') ? box : box.querySelector('a.frame'));
-    hoveredLocalizedTitle = (frame && frame.getAttribute('data-fr-localized-title')) || '';
-});
-new MutationObserver(() => {
-    if (!hoveredLocalizedTitle) return;
-    // The widget may create the bubble or rewrite its text at any time, so check the whole bubble on every change.
+let hoveredFrame = null;
+
+// Makes the site's bubble show exactly the hovered film's localized title: replaces a stale line left over from a
+// previously hovered film (the bubble element is reused) and adds the line when it is missing.
+function completeTooltipBubble() {
     const inner = document.querySelector('.twipsy-inner');
-    if (!inner || inner.textContent.includes(hoveredLocalizedTitle)) return;
+    if (!inner) return;
+    const lines = inner.querySelectorAll('.fr-tooltip-sourcetext');
+    let found = false;
+    lines.forEach((line) => {
+        if (hoveredLocalizedTitle && line.textContent === hoveredLocalizedTitle && !found) found = true;
+        else line.remove();
+    });
+    if (found || !hoveredLocalizedTitle || inner.textContent.includes(hoveredLocalizedTitle)) return;
     const sub = document.createElement('span');
     sub.className = 'fr-tooltip-sourcetext';
     sub.style.cssText = 'display:block; font-size:0.9em; font-style:italic; opacity:0.8;';
     sub.textContent = hoveredLocalizedTitle;
     inner.appendChild(sub);
-}).observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
+document.addEventListener('mouseover', (e) => {
+    const box = e.target.closest && e.target.closest('.film-poster, .poster');
+    const frame = box && (box.matches('a.frame') ? box : box.querySelector('a.frame'));
+    if (frame === hoveredFrame) return;
+    hoveredFrame = frame || null;
+    hoveredLocalizedTitle = (frame && frame.getAttribute('data-fr-localized-title')) || '';
+    completeTooltipBubble();
+    // Hovered before its title was fetched: fetch it now so the first hover is not missed.
+    const href = frame && frame.getAttribute('href');
+    if (frame && !hoveredLocalizedTitle && settings.enableTitle && href && href.includes('/film/')) {
+        const slug = href.split('/film/')[1].replace(/\//g, '');
+        chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
+            if (chrome.runtime.lastError || !response || !response.title) return;
+            frame.setAttribute('data-fr-localized-title', response.title);
+            if (hoveredFrame === frame) {
+                hoveredLocalizedTitle = response.title;
+                completeTooltipBubble();
+            }
+        });
+    }
+});
+new MutationObserver(() => completeTooltipBubble())
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
 
 function addTitleToPoster(posterElement, localizedTitle) {
     const frame = posterElement.tagName === 'A' ? posterElement : posterElement.querySelector('a.frame, a.film-poster, a[href*="/film/"]');
