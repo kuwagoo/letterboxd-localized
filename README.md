@@ -63,6 +63,6 @@ Results are cached in your browser to keep things fast and limit requests:
 
 ## 📄 License
 
-MIT — This is an independent fan project, not affiliated with Letterboxd or TMDB.
+MIT — see [LICENSE](LICENSE). This is an independent fan project, not affiliated with Letterboxd or TMDB.
 
 This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
