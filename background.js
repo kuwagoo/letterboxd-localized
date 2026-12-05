@@ -135,7 +135,7 @@ async function resolveTmdbId(slug) {
 async function handleFetchLocalizedData(slug, imdbId = null, tmdbId = null, forceUpdate = false) {
     try {
         const { language = 'fr-FR' } = await storageGet(['language']);
-        const cacheKey = `${language}_cache_v6_${slug}`;
+        const cacheKey = `${language}_cache_v7_${slug}`;
 
         const { [cacheKey]: cachedData } = await storageGet([cacheKey]);
         if (cachedData && !forceUpdate && !isExpired(cachedData, TTL.title)) return cachedData;
@@ -191,7 +191,12 @@ async function handleFetchLocalizedData(slug, imdbId = null, tmdbId = null, forc
         if (foundMovie) {
             const resultData = {
                 tmdbId: foundMovie.id,
-                title: foundMovie.title || foundMovie.name,
+                // TMDB falls back to the film's original title when it has no translation: showing that as a
+                // "localized" title would be wrong (e.g. a Russian title for a film we browse in French).
+                title: (foundMovie.title === foundMovie.original_title && foundMovie.original_language
+                        && foundMovie.original_language !== language.split('-')[0])
+                    ? null
+                    : (foundMovie.title || foundMovie.name),
                 overview: foundMovie.overview || "",
                 lang: language,
                 cachedAt: Date.now()
