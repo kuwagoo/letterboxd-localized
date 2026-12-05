@@ -264,6 +264,44 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
     const originalNodes = existingP ? Array.from(existingP.childNodes).map(n => n.cloneNode(true)) : [];
     let showingTranslated = true;
 
+    // Letterboxd's "condense" plugin clones the synopsis into a visible, truncated
+    // `.condensed` block (ending with a "…more" control) while the full text lives in
+    // a hidden `.condenseable` block. Keep that visible copy translated too.
+    const condensedState = new WeakMap();
+    const syncCondensed = () => {
+        const root = reviewContainer.closest('.review') || reviewContainer;
+        root.querySelectorAll('.truncate.condensed p').forEach(p => {
+            let st = condensedState.get(p);
+            if (!st) {
+                const control = p.querySelector('.condense_control');
+                const keep = control ? control.cloneNode(true) : null;
+                const origLen = (p.textContent || '').replace(control ? control.textContent : '', '').length;
+                st = { nodes: Array.from(p.childNodes).map(n => n.cloneNode(true)), keep, origLen };
+                condensedState.set(p, st);
+            }
+            if (!showingTranslated) {
+                p.replaceChildren(...st.nodes.map(n => n.cloneNode(true)));
+                return;
+            }
+            let text = overview;
+            if (st.origLen && text.length > st.origLen) {
+                text = text.slice(0, st.origLen).replace(/\s+\S*$/, '').replace(/[\s,.;:!?]+$/, '') + '\u2026 ';
+            }
+            const nodes = [document.createTextNode(text)];
+            if (st.keep) nodes.push(st.keep.cloneNode(true));
+            p.replaceChildren(...nodes);
+        });
+    };
+    // The condensed copy may be created after we run: watch for it (once it exists, stop).
+    const host = reviewContainer.closest('.review') || reviewContainer;
+    if (!host.querySelector('.truncate.condensed')) {
+        const obs = new MutationObserver(() => {
+            if (host.querySelector('.truncate.condensed p')) { obs.disconnect(); syncCondensed(); }
+        });
+        obs.observe(host, { childList: true, subtree: true });
+        setTimeout(() => obs.disconnect(), 10000);
+    }
+
     if (existingP) {
         existingP.replaceChildren(...buildTranslated());
         const toggleLink = document.createElement('a');
@@ -278,13 +316,16 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
                 existingP.replaceChildren(...originalNodes.map(n => n.cloneNode(true)));
                 showingTranslated = false;
                 toggleLink.innerText = `Show translated version (${langShort})`;
+                syncCondensed();
             } else {
                 existingP.replaceChildren(...buildTranslated());
                 showingTranslated = true;
                 toggleLink.innerText = "Show original version (EN)";
+                syncCondensed();
             }
         });
         existingP.parentNode.insertBefore(toggleLink, existingP.nextSibling);
+        syncCondensed();
     } else {
         const p = document.createElement('p');
         p.replaceChildren(...buildTranslated());
