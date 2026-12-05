@@ -115,6 +115,7 @@ document.getElementById('clear-cache').addEventListener('click', () => {
             k.includes('_cache_v3_') ||
             k.includes('_cache_v4_') ||
             k.includes('_cache_v5_') ||
+            k.includes('_cache_v6_') ||
             k.startsWith('tmdbid_v1_') ||
             k.startsWith('watch_v1_') ||
             k.startsWith('credits_v1_') ||

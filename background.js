@@ -129,7 +129,7 @@ async function resolveTmdbId(slug) {
 async function handleFetchLocalizedData(slug, imdbId = null, tmdbId = null, forceUpdate = false) {
     try {
         const { language = 'fr-FR' } = await storageGet(['language']);
-        const cacheKey = `${language}_cache_v5_${slug}`;
+        const cacheKey = `${language}_cache_v6_${slug}`;
 
         const { [cacheKey]: cachedData } = await storageGet([cacheKey]);
         if (cachedData && !forceUpdate && !isExpired(cachedData, TTL.title)) return cachedData;
