@@ -732,15 +732,19 @@ function processReviewHeader() {
 }
 
 // Review pages (/user/film/slug/) show Letterboxd's own "Where to watch" panel: add ours next to it.
-function processReviewPagePanel() {
-    if (!/^\/[^/]+\/film\/[^/]+\//.test(location.pathname) || document.querySelector('.loc-watch-panel')) return;
-    if (document.body.dataset.frReviewPanel) return;
-    const tmdbLink = q('tmdbLink');
-    const imdbLink = q('imdbLink');
-    const tmdbId = tmdbLink?.getAttribute('href').match(/\/movie\/(\d+)/)?.[1] || null;
-    const imdbId = imdbLink?.getAttribute('href').match(/\/title\/(tt\d+)/)?.[1] || null;
-    if (!tmdbId && !imdbId) return;
+// These pages carry no TMDB/IMDb link, so the ids come from the film page itself (same origin).
+async function processReviewPagePanel() {
+    const m = location.pathname.match(/^\/[^/]+\/film\/([^/]+)\//);
+    if (!m || document.querySelector('.loc-watch-panel') || document.body.dataset.frReviewPanel) return;
     document.body.dataset.frReviewPanel = '1';
+    let tmdbId = null, imdbId = null;
+    try {
+        const html = await (await fetch(`/film/${m[1]}/`, { credentials: 'same-origin' })).text();
+        tmdbId = html.match(/themoviedb\.org\/movie\/(\d+)/)?.[1] || null;
+        imdbId = html.match(/imdb\.com\/title\/(tt\d+)/)?.[1] || null;
+    } catch (e) { /* fall back to the title lookup below */ }
+    if (!tmdbId) tmdbId = (await sendMsg({ action: 'fetchFrenchTitle', slug: m[1] }))?.tmdbId || null;
+    if (!tmdbId && !imdbId) return;
     watchForPanel(tmdbId, imdbId);
 }
 
