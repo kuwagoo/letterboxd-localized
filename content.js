@@ -94,7 +94,7 @@ const SEL = {
     castList:     ['.cast-list', '#tab-cast .cast-list', '[class*="cast-list"]'],
     watchPanel:   ['section.watch-panel', '.watch-panel', '[class*="watch-panel"]'],
     reviewHeader: ['.inline-production-masthead .name a', '.production-masthead .name a'],
-    watchlistItem:['.griditem [data-item-slug]', '.poster-grid [data-item-slug]', 'li.griditem [data-film-slug]'],
+    watchlistItem:['.griditem [data-item-slug]', '.poster-grid [data-item-slug]', '.poster-list [data-item-slug]', 'li.griditem [data-film-slug]'],
 };
 
 const warned = new Set();
@@ -681,13 +681,10 @@ function isOwnWatchlist() {
     return document.body.classList.contains('my-watchlist');
 }
 
-// A list page (/user/list/slug/) belonging to the logged-in user.
+// A list page (/user/list/slug/) belonging to the logged-in user:
+// Letterboxd puts "my-own-page" on <body> and the list owner in data-owner.
 function isOwnList() {
-    const m = location.pathname.match(/^\/([^/]+)\/list\/[^/]+/);
-    if (!m) return false;
-    if (document.body.classList.contains('my-list')) return true;
-    const me = document.body.dataset.owner || document.querySelector('.main-nav .nav-account a[href^="/"], .navitem.-account a[href^="/"]')?.getAttribute('href')?.split('/')[1];
-    return !!me && me.toLowerCase() === m[1].toLowerCase();
+    return /^\/[^/]+\/list\/[^/]+/.test(location.pathname) && document.body.classList.contains('my-own-page');
 }
 
 const MAX_BADGE_ICONS = 5;
