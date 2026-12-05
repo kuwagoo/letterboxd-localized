@@ -9,7 +9,7 @@ const zlib = require("zlib");
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const FILES = ["background.js", "content.js", "options.js", "options.html", "style.css", "tmdb-logo.svg",
-    "icon16.png", "icon48.png", "icon128.png", "_locales"];
+    "icon.png", "icon16.png", "icon48.png", "icon128.png", "_locales"];
 const GECKO_ID = "letterboxd-localized@kuwagoo.github.io";
 
 function manifestFor(target) {
