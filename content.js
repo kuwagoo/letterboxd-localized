@@ -832,10 +832,21 @@ function filterGrid() {
     return first ? first.closest('ul') : null;
 }
 
+// TMDB lists the same service several times ("Netflix", "Netflix Standard with Ads", "... Amazon Channel").
+// Variants are merged into one chip, keyed by the base name.
+function providerKey(p) {
+    return String(p.provider_name)
+        .replace(/\s+(amazon|apple tv|roku|youtube|prime video) channel\s*$/i, '')
+        .replace(/\s+(standard )?with ads\s*$/i, '')
+        .replace(/\s+premium\s*$/i, '')
+        .replace(/\s+plus\b/i, '+')
+        .trim().toLowerCase();
+}
+
 function filmMatches(slug) {
     if (!streamFilter.size) return true;
     const providers = watchlistProviders.get(slug);
-    return !!providers && providers.some(p => streamFilter.has(p.provider_id));
+    return !!providers && providers.some(p => streamFilter.has(providerKey(p)));
 }
 
 // Page navigation info from the pagination block (null if the list fits on one page).
@@ -879,16 +890,22 @@ function renderStreamFilter() {
     const counts = new Map();
     const seen = new Set([...qAll('watchlistItem').map(el => el.dataset.itemSlug || el.dataset.filmSlug), ...extraFilms.keys()]);
     for (const slug of seen) {
+        const keys = new Set();
         for (const p of watchlistProviders.get(slug) || []) {
-            const c = counts.get(p.provider_id) || { p, n: 0 };
+            const key = providerKey(p);
+            if (keys.has(key)) continue; // one film counts once per service, whatever the variant
+            keys.add(key);
+            const c = counts.get(key) || { key, p, n: 0 };
+            // The chip shows the plain variant (e.g. "Netflix") when there is one
+            if (p.provider_name.toLowerCase() === key || p.provider_name.toLowerCase().replace(/\s+plus\b/, '+') === key) c.p = p;
             c.n++;
-            counts.set(p.provider_id, c);
+            counts.set(key, c);
         }
     }
     const info = paginationInfo();
     const sorted = [...counts.values()].sort((a, b) => b.n - a.n || a.p.provider_name.localeCompare(b.p.provider_name));
 
-    const sig = JSON.stringify([sorted.map(c => [c.p.provider_id, c.n]), [...streamFilter], scan, !!info]);
+    const sig = JSON.stringify([sorted.map(c => [c.key, c.n]), [...streamFilter], scan, !!info]);
     const existing = document.querySelector('.loc-stream-filter');
     if (existing && sig === filterBarSig) { applyStreamFilter(); return; }
     filterBarSig = sig;
@@ -903,12 +920,12 @@ function renderStreamFilter() {
     label.textContent = 'Streaming';
     bar.appendChild(label);
 
-    sorted.forEach(({ p, n }) => {
+    sorted.forEach(({ key, p, n }) => {
         const chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'loc-stream-chip' + (streamFilter.has(p.provider_id) ? ' -on' : '');
+        chip.className = 'loc-stream-chip' + (streamFilter.has(key) ? ' -on' : '');
         chip.title = `${p.provider_name} (${n})`;
-        chip.setAttribute('aria-pressed', streamFilter.has(p.provider_id));
+        chip.setAttribute('aria-pressed', streamFilter.has(key));
         if (p.logo_path) {
             const img = document.createElement('img');
             img.src = `https://image.tmdb.org/t/p/w45${p.logo_path}`;
@@ -921,7 +938,7 @@ function renderStreamFilter() {
         count.textContent = n;
         chip.appendChild(count);
         chip.addEventListener('click', () => {
-            if (streamFilter.has(p.provider_id)) streamFilter.delete(p.provider_id); else streamFilter.add(p.provider_id);
+            if (streamFilter.has(key)) streamFilter.delete(key); else streamFilter.add(key);
             filterBarSig = '';
             renderStreamFilter();
         });
