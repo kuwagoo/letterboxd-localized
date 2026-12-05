@@ -114,6 +114,8 @@ document.getElementById('clear-cache').addEventListener('click', () => {
         const cacheKeys = Object.keys(items).filter(k =>
             k.includes('_cache_v3_') ||
             k.includes('_cache_v4_') ||
+            k.includes('_cache_v5_') ||
+            k.startsWith('tmdbid_v1_') ||
             k.startsWith('watch_v1_') ||
             k.startsWith('credits_v1_') ||
             k.startsWith('trailer_v1_')
