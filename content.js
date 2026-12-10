@@ -650,13 +650,14 @@ function buildProviderGroup(providers, label, jwLink) {
     const list = document.createElement('div');
     list.className = 'loc-watch-list';
 
-    providers.forEach(provider => {
+    mergeProviderVariants(providers).forEach(provider => {
         const a = document.createElement('a');
         a.className = 'loc-watch-service tooltip';
         a.href = jwLink || 'https://www.justwatch.com';
         a.target = '_blank';
         a.rel = 'noopener noreferrer';
-        a.setAttribute('data-original-title', provider.provider_name);
+        // The site's tooltip reads this attribute as HTML.
+        a.setAttribute('data-original-title', escapeHtml(provider.label));
 
         if (provider.logo_path) {
             const img = document.createElement('img');
@@ -885,7 +886,7 @@ function filterGrid() {
 }
 
 // TMDB lists the same service several times ("Netflix", "Netflix Standard with Ads", "... Amazon Channel").
-// Variants are merged into one chip, keyed by the base name.
+// Variants are merged into one logo or chip, keyed by the base name.
 function providerKey(p) {
     return String(p.provider_name)
         .replace(/\s+(amazon|apple tv|roku|youtube|prime video) channel\s*$/i, '')
@@ -893,6 +894,25 @@ function providerKey(p) {
         .replace(/\s+premium\s*$/i, '')
         .replace(/\s+plus\b/i, '+')
         .trim().toLowerCase();
+}
+
+// The service itself ("Netflix"), as opposed to one of its offers ("Netflix Standard with Ads").
+function isPlainVariant(p) {
+    return p.provider_name.trim().toLowerCase().replace(/\s+plus\b/, '+') === providerKey(p);
+}
+
+// One entry per service, in TMDB order. It takes the plain variant's logo and name when there is one,
+// and `label` lists every variant for the tooltip.
+function mergeProviderVariants(providers) {
+    const services = new Map();
+    for (const p of providers) {
+        const key = providerKey(p);
+        const service = services.get(key) || { ...p, names: [] };
+        if (isPlainVariant(p)) Object.assign(service, p);
+        service.names.push(p.provider_name.trim());
+        services.set(key, service);
+    }
+    return [...services.values()].map(s => ({ ...s, label: [...new Set(s.names)].join(' · ') }));
 }
 
 function filmMatches(slug) {
@@ -949,7 +969,7 @@ function renderStreamFilter() {
             keys.add(key);
             const c = counts.get(key) || { key, p, n: 0 };
             // The chip shows the plain variant (e.g. "Netflix") when there is one
-            if (p.provider_name.toLowerCase() === key || p.provider_name.toLowerCase().replace(/\s+plus\b/, '+') === key) c.p = p;
+            if (isPlainVariant(p)) c.p = p;
             c.n++;
             counts.set(key, c);
         }
@@ -1133,20 +1153,21 @@ function buildWatchlistBadge(posterEl, providers) {
     const badge = document.createElement('div');
     badge.className = 'loc-watchlist-badge';
 
-    providers.slice(0, MAX_BADGE_ICONS).forEach(p => {
+    const services = mergeProviderVariants(providers);
+    services.slice(0, MAX_BADGE_ICONS).forEach(p => {
         if (!p.logo_path) return;
         const img = document.createElement('img');
         img.src = `https://image.tmdb.org/t/p/w45${p.logo_path}`;
         img.alt = p.provider_name;
-        img.title = p.provider_name;
+        img.title = p.label;
         img.loading = 'lazy';
         badge.appendChild(img);
     });
 
-    if (providers.length > MAX_BADGE_ICONS) {
+    if (services.length > MAX_BADGE_ICONS) {
         const more = document.createElement('span');
         more.className = 'loc-watchlist-more';
-        more.textContent = `+${providers.length - MAX_BADGE_ICONS}`;
+        more.textContent = `+${services.length - MAX_BADGE_ICONS}`;
         badge.appendChild(more);
     }
 
