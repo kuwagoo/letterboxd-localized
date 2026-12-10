@@ -3,8 +3,9 @@
 > Letterboxd in your language — localized titles, synopsis, streaming availability & cast photos, powered by TMDB.
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome%20Web%20Store-Install-4285F4?logo=googlechrome&logoColor=white)](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox%20Add--ons-Install-FF7139?logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/letterboxd-localized/)
 
-**[→ Install on Chrome Web Store](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab?utm_source=item-share-cb)**
+**[→ Install on Chrome Web Store](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab)** · **[→ Install on Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/letterboxd-localized/)**
 
 ![Marquee](screen/01-marquee-1400x560.png)
 
@@ -16,7 +17,8 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 
 ## 🌍 Core features — Localization
 
-- **Localized titles** — The localized title of each film appears on posters (on hover) and on film pages, so you always know what you're looking at in your own language.
+- **Localized titles everywhere** — Titles are localized on film pages, posters (on hover), reviews, diary, lists, search results and activity, so you always know what you're looking at in your own language.
+- **Title display mode** — Choose how titles are shown: **Off**, **Both** (original and localized) or **Localized only**.
 - **Localized synopsis** — The film's overview is replaced by the version in your language, with a toggle to switch back to the original English at any time.
 - **59 content languages** — French, German, Spanish, Italian, Portuguese, Japanese, Korean, Arabic, Russian, Chinese, Turkish, Polish, and many more — pick any of them in the options. The extension's own interface is translated into 47 languages.
 
@@ -25,10 +27,9 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 ## ✨ Bonus features
 
 - **Cast photo grid** — A visual grid of the top 10 cast members (photos + character names) is added directly to each film page, so you can put faces to names instantly.
-- **Streaming availability** — Know where to watch before you commit. The extension adds a panel showing where each film is available to stream, rent or buy in your country (Netflix, Prime Video, Disney+, Apple TV+, and more; the country is the region of the language you picked, e.g. `fr-FR` → FR), sourced from JustWatch via TMDB.
-- **Localized trailer** — A direct link to the trailer in your language (when available on YouTube via TMDB).
-- **Watchlist streaming icons** — Small streaming service badges appear directly on your watchlist posters, so you can see at a glance which films are available right now (also on your own watchlist as it loads more films).
-- **Subtitles shortcut** — A direct link to OpenSubtitles is added to each film page, pre-filtered by language and IMDb ID.
+- **Streaming panel** — Know where to watch before you commit. Each film page shows where it is available to stream, rent or buy in your country (the region of the language you picked, e.g. `fr-FR` → FR), sourced from JustWatch via TMDB. The panel includes **Trailer** (in your language, when available on YouTube via TMDB) and **Subtitles** (OpenSubtitles, pre-filtered by language and IMDb ID) buttons.
+- **Streaming badges** — One logo per service appears directly on posters in your watchlist and your own lists, so you can see at a glance what is available right now.
+- **Streaming filter** — Filter your watchlist and lists by streaming service.
 
 ![Cast grid](screen/04-screenshot-cast-grid.png)
 ![Streaming availability](screen/07-screenshot-streaming.png)
@@ -39,10 +40,10 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 
 ## ⚙️ Setup
 
-1. Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab?utm_source=item-share-cb)
+1. Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab) or [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/letterboxd-localized/).
 2. That's it — no account or API key needed. Every feature can be switched on or off individually in the popup.
 
-**Optional: your own TMDB key.** If you use the extension heavily (or if the shared relay is ever unavailable), you can add your own free key: create an account on [TMDB](https://www.themoviedb.org/signup), go to **Settings → API**, request a Developer key, and paste the **API Key (v3 auth)** in the popup's *Setup* tab. Your key is used first; the shared relay is only the backup.
+**Optional: your own TMDB key.** If you use the extension heavily (or if the built-in relay is ever unavailable), you can add your own free key: create an account on [TMDB](https://www.themoviedb.org/signup), go to **Settings → API**, request a Developer key, and paste the **API Key (v3 auth)** in the popup's *Setup* tab. Your key is used first; the built-in relay is only the backup.
 
 > Requests go through a small relay (a Cloudflare Worker) that adds the extension's TMDB key and forwards only read-only movie lookups to TMDB. Results are cached locally in your browser. Nothing else is sent anywhere, and optional links (YouTube trailer, OpenSubtitles) only open when you click them.
 
