@@ -371,7 +371,7 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
     const buildTranslated = () => {
         const badge = document.createElement('span');
         badge.style.cssText = 'display:inline-block; margin-left:5px; font-size:0.85em; color:#678; font-style:italic; opacity:0.8;';
-        badge.title = 'Automatically translated via TMDB';
+        badge.title = chrome.i18n.getMessage('autoTranslated');
         badge.textContent = `(${langShort})`;
         return [document.createTextNode(overview + ' '), badge];
     };
@@ -585,18 +585,18 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
                 const countrySpan = document.createElement('span');
                 countrySpan.className = 'loc-watch-country';
                 countrySpan.textContent = country;
-                h3.append('Streaming ', countrySpan);
+                h3.append(chrome.i18n.getMessage('watchStreaming') + ' ', countrySpan);
                 header.appendChild(h3);
                 section.appendChild(header);
 
                 const body = document.createElement('div');
                 body.className = 'loc-watch-body';
-                if (streaming.length) body.appendChild(buildProviderGroup(streaming, 'Stream', cd.link));
-                if (vod.length)       body.appendChild(buildProviderGroup(vod, 'Rent / Buy', cd.link));
+                if (streaming.length) body.appendChild(buildProviderGroup(streaming, chrome.i18n.getMessage('watchStream'), cd.link));
+                if (vod.length)       body.appendChild(buildProviderGroup(vod, chrome.i18n.getMessage('watchRentBuy'), cd.link));
                 if (!streaming.length && !vod.length) {
                     const empty = document.createElement('p');
                     empty.className = 'loc-watch-empty';
-                    empty.textContent = `Not available to stream in ${country}`;
+                    empty.textContent = chrome.i18n.getMessage('watchNotAvailable', country);
                     body.appendChild(empty);
                 }
                 section.appendChild(body);
@@ -612,12 +612,12 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
                         el.href = `https://www.youtube.com/watch?v=${res.key}`;
                         el.target = '_blank';
                         el.rel = 'noopener noreferrer';
-                        el.title = res.name || 'Trailer';
-                        el.innerHTML = `${ICON_YOUTUBE}<span>Watch trailer</span>${ICON_CHEVRON}`;
+                        el.title = res.name || chrome.i18n.getMessage('trailerDefault');
+                        el.innerHTML = `${ICON_YOUTUBE}<span>${chrome.i18n.getMessage('trailerWatch')}</span>${ICON_CHEVRON}`;
                     } else {
                         el = document.createElement('span');
                         el.className = 'is-disabled';
-                        el.innerHTML = `${ICON_YOUTUBE}<span>No trailer found</span>`;
+                        el.innerHTML = `${ICON_YOUTUBE}<span>${chrome.i18n.getMessage('trailerNone')}</span>`;
                     }
                     el.classList.add('loc-watch-action', 'loc-watch-trailer');
                     actions.prepend(el);
@@ -698,8 +698,8 @@ function buildSubtitlesButton(imdbId) {
     btn.href = url;
     btn.target = '_blank';
     btn.rel = 'noopener noreferrer';
-    btn.innerHTML = `${ICON_SUBTITLES}<span>Find subtitles</span>${ICON_CHEVRON}`;
-    btn.title = 'Find subtitles on OpenSubtitles';
+    btn.innerHTML = `${ICON_SUBTITLES}<span>${chrome.i18n.getMessage('subtitlesFind')}</span>${ICON_CHEVRON}`;
+    btn.title = chrome.i18n.getMessage('subtitlesTitle');
     return btn;
 }
 
@@ -989,7 +989,7 @@ function renderStreamFilter() {
 
     const label = document.createElement('span');
     label.className = 'loc-stream-filter-label';
-    label.textContent = 'Streaming';
+    label.textContent = chrome.i18n.getMessage('watchStreaming');
     bar.appendChild(label);
 
     sorted.forEach(({ key, p, n }) => {
@@ -1021,7 +1021,7 @@ function renderStreamFilter() {
         const clear = document.createElement('button');
         clear.type = 'button';
         clear.className = 'loc-stream-action';
-        clear.textContent = 'Clear';
+        clear.textContent = chrome.i18n.getMessage('filterClear');
         clear.addEventListener('click', () => { streamFilter.clear(); filterBarSig = ''; renderStreamFilter(); });
         bar.appendChild(clear);
     }
@@ -1032,9 +1032,9 @@ function renderStreamFilter() {
         btn.className = 'loc-stream-action';
         btn.disabled = scan.running;
         btn.textContent = scan.running
-            ? `Loading pages… ${scan.loaded}/${scan.total}`
-            : `Load all pages (${info.last})`;
-        btn.title = 'Fetches the other pages slowly so the filter covers the whole list';
+            ? chrome.i18n.getMessage('filterLoading', [String(scan.loaded), String(scan.total)])
+            : chrome.i18n.getMessage('filterLoadAll', String(info.last));
+        btn.title = chrome.i18n.getMessage('filterLoadAllTip');
         btn.addEventListener('click', () => scanAllPages(info));
         bar.appendChild(btn);
     }

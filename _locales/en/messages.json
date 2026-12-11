@@ -6,5 +6,218 @@
     "extDescription": {
         "message": "Letterboxd in your language — localized titles, synopsis, streaming availability & cast photos, powered by TMDB.",
         "description": "Extension description shown in the Chrome Web Store and extension manager"
+    },
+    "tabOptions": {
+        "message": "Options"
+    },
+    "tabSetup": {
+        "message": "Setup"
+    },
+    "tabSupport": {
+        "message": "Support"
+    },
+    "displayLanguage": {
+        "message": "Display language"
+    },
+    "savedTick": {
+        "message": "✓ Saved"
+    },
+    "secLocalization": {
+        "message": "Localization"
+    },
+    "optTitle": {
+        "message": "Localized title"
+    },
+    "optTitleNote": {
+        "message": "Posters & film pages"
+    },
+    "reloadPosters": {
+        "message": "Reload Letterboxd to apply to posters"
+    },
+    "reloadApply": {
+        "message": "Reload Letterboxd to apply"
+    },
+    "modeOff": {
+        "message": "Off"
+    },
+    "modeBoth": {
+        "message": "Both titles"
+    },
+    "modeLocalized": {
+        "message": "Localized only"
+    },
+    "optSynopsis": {
+        "message": "Localized synopsis"
+    },
+    "optSynopsisNote": {
+        "message": "Replace the synopsis with a localized one"
+    },
+    "secCast": {
+        "message": "Cast & subtitles"
+    },
+    "optCast": {
+        "message": "Cast photo grid"
+    },
+    "optCastNote": {
+        "message": "Photos for the top 10 cast members"
+    },
+    "optSubtitles": {
+        "message": "OpenSubtitles button"
+    },
+    "optSubtitlesNote": {
+        "message": "Subtitle search link under the watch panel"
+    },
+    "cacheTitle": {
+        "message": "Cache"
+    },
+    "cacheNote": {
+        "message": "Titles & cast 30d · Streaming 7d"
+    },
+    "clearCache": {
+        "message": "Clear cache"
+    },
+    "secStreaming": {
+        "message": "Streaming"
+    },
+    "optPanel": {
+        "message": "Availability panel"
+    },
+    "optPanelNote": {
+        "message": "Streaming & VOD services for your region"
+    },
+    "optHide": {
+        "message": "Hide Letterboxd panel"
+    },
+    "optHideNote": {
+        "message": "Replace the default JustWatch section"
+    },
+    "optTrailer": {
+        "message": "Localized trailer"
+    },
+    "optTrailerNote": {
+        "message": "Only if available in your language"
+    },
+    "optWatchlist": {
+        "message": "Watchlist icons"
+    },
+    "optWatchlistNote": {
+        "message": "Streaming icons on watchlist posters"
+    },
+    "setupIntro": {
+        "message": "**Nothing to set up: the extension works out of the box.** Data comes from [The Movie Database (TMDB)] through a shared relay. Optionally, add your own free TMDB API key: it is used first and the relay becomes the backup. Handy if you use the extension a lot, or if the relay is ever unavailable."
+    },
+    "step1": {
+        "message": "Create a free account on TMDB"
+    },
+    "step1Link": {
+        "message": "→ Sign up on TMDB"
+    },
+    "step2": {
+        "message": "Go to your account **Settings → API**"
+    },
+    "step2Link": {
+        "message": "→ Open API settings"
+    },
+    "step3": {
+        "message": "Request a **Developer** key. Any URL works in the form (e.g. `localhost`)."
+    },
+    "step4": {
+        "message": "Copy the **API Key (v3 auth)** and paste it below. Leave it empty to use the shared relay."
+    },
+    "keyPlaceholder": {
+        "message": "Optional — paste your API key here…"
+    },
+    "keyToggle": {
+        "message": "Show / hide key"
+    },
+    "save": {
+        "message": "Save"
+    },
+    "savedWithKey": {
+        "message": "Saved — reload Letterboxd to apply."
+    },
+    "savedRelay": {
+        "message": "Saved — using the shared relay."
+    },
+    "cacheEmpty": {
+        "message": "Cache is already empty."
+    },
+    "cacheCleared": {
+        "message": "$1 entries cleared."
+    },
+    "supportRateTitle": {
+        "message": "Enjoying the extension?"
+    },
+    "supportRateText": {
+        "message": "A quick rating on the Chrome Web Store takes 10 seconds and helps more people discover it."
+    },
+    "supportRateBtn": {
+        "message": "★ Rate on Chrome Web Store"
+    },
+    "supportKofiTitle": {
+        "message": "Want to go further?"
+    },
+    "supportKofiText": {
+        "message": "Letterboxd Localized is free and independent. A coffee on Ko-fi keeps development going!"
+    },
+    "supportKofiBtn": {
+        "message": "Buy me a Ko-fi ☕"
+    },
+    "supportBugTitle": {
+        "message": "Found a bug or have an idea?"
+    },
+    "supportBugText": {
+        "message": "Open an issue on GitHub: it is the fastest way to get it fixed."
+    },
+    "supportBugBtn": {
+        "message": "Report on GitHub"
+    },
+    "tmdbNotice": {
+        "message": "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
+    },
+    "footerBy": {
+        "message": "by"
+    },
+    "autoTranslated": {
+        "message": "Automatically translated via TMDB"
+    },
+    "watchStreaming": {
+        "message": "Streaming"
+    },
+    "watchStream": {
+        "message": "Stream"
+    },
+    "watchRentBuy": {
+        "message": "Rent / Buy"
+    },
+    "watchNotAvailable": {
+        "message": "Not available to stream in $1"
+    },
+    "trailerDefault": {
+        "message": "Trailer"
+    },
+    "trailerWatch": {
+        "message": "Watch trailer"
+    },
+    "trailerNone": {
+        "message": "No trailer found"
+    },
+    "subtitlesFind": {
+        "message": "Find subtitles"
+    },
+    "subtitlesTitle": {
+        "message": "Find subtitles on OpenSubtitles"
+    },
+    "filterClear": {
+        "message": "Clear"
+    },
+    "filterLoading": {
+        "message": "Loading pages… $1/$2"
+    },
+    "filterLoadAll": {
+        "message": "Load all pages ($1)"
+    },
+    "filterLoadAllTip": {
+        "message": "Fetches the other pages slowly so the filter covers the whole list"
     }
 }

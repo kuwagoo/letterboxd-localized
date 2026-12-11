@@ -1,4 +1,223 @@
 {
-    "extName": { "message": "Letterboxd Localized", "description": "Название расширения" },
-    "extDescription": { "message": "Letterboxd на вашем языке — локализованные названия, синопсисы, доступность стриминга & фото актёров, на базе TMDB.", "description": "Описание расширения" }
+    "extName": {
+        "message": "Letterboxd Localized",
+        "description": "Название расширения"
+    },
+    "extDescription": {
+        "message": "Letterboxd на вашем языке — локализованные названия, синопсисы, доступность стриминга & фото актёров, на базе TMDB.",
+        "description": "Описание расширения"
+    },
+    "tabOptions": {
+        "message": "Настройки"
+    },
+    "tabSetup": {
+        "message": "Ключ API"
+    },
+    "tabSupport": {
+        "message": "Поддержка"
+    },
+    "displayLanguage": {
+        "message": "Язык контента"
+    },
+    "savedTick": {
+        "message": "✓ Сохранено"
+    },
+    "secLocalization": {
+        "message": "Локализация"
+    },
+    "optTitle": {
+        "message": "Переведённое название"
+    },
+    "optTitleNote": {
+        "message": "Постеры и страницы фильмов"
+    },
+    "reloadPosters": {
+        "message": "Перезагрузите Letterboxd, чтобы изменения применились к постерам"
+    },
+    "reloadApply": {
+        "message": "Перезагрузите Letterboxd, чтобы применить"
+    },
+    "modeOff": {
+        "message": "Выкл."
+    },
+    "modeBoth": {
+        "message": "Оба"
+    },
+    "modeLocalized": {
+        "message": "Только переведённое"
+    },
+    "optSynopsis": {
+        "message": "Синопсис на вашем языке"
+    },
+    "optSynopsisNote": {
+        "message": "Заменить синопсис переведённым"
+    },
+    "secCast": {
+        "message": "Актёры и субтитры"
+    },
+    "optCast": {
+        "message": "Сетка актёров"
+    },
+    "optCastNote": {
+        "message": "Фото десяти главных актёров"
+    },
+    "optSubtitles": {
+        "message": "Кнопка OpenSubtitles"
+    },
+    "optSubtitlesNote": {
+        "message": "Ссылка на поиск субтитров под панелью «Где смотреть»"
+    },
+    "cacheTitle": {
+        "message": "Кэш"
+    },
+    "cacheNote": {
+        "message": "Названия, актёры 30 д · Стриминг 7 д"
+    },
+    "clearCache": {
+        "message": "Очистить кэш"
+    },
+    "secStreaming": {
+        "message": "Стриминг"
+    },
+    "optPanel": {
+        "message": "Панель «Где смотреть»"
+    },
+    "optPanelNote": {
+        "message": "Стриминг и аренда/покупка в вашем регионе"
+    },
+    "optHide": {
+        "message": "Скрыть панель Letterboxd"
+    },
+    "optHideNote": {
+        "message": "Заменить стандартный блок JustWatch"
+    },
+    "optTrailer": {
+        "message": "Трейлер на вашем языке"
+    },
+    "optTrailerNote": {
+        "message": "Только если он есть на вашем языке"
+    },
+    "optWatchlist": {
+        "message": "Значки в «Хочу посмотреть»"
+    },
+    "optWatchlistNote": {
+        "message": "Значки сервисов на постерах списка «Хочу посмотреть»"
+    },
+    "setupIntro": {
+        "message": "**Ничего настраивать не нужно: расширение работает сразу.** Данные берутся из [The Movie Database (TMDB)] через общий прокси. По желанию можно добавить собственный бесплатный ключ TMDB: он используется в первую очередь, а прокси становится запасным вариантом. Удобно, если вы часто пользуетесь расширением или если прокси вдруг станет недоступен."
+    },
+    "step1": {
+        "message": "Создайте бесплатный аккаунт на TMDB"
+    },
+    "step1Link": {
+        "message": "→ Регистрация на TMDB"
+    },
+    "step2": {
+        "message": "Откройте в аккаунте **Settings → API**"
+    },
+    "step2Link": {
+        "message": "→ Открыть настройки API"
+    },
+    "step3": {
+        "message": "Запросите ключ **Developer**. В форме подойдёт любой URL (например, `localhost`)."
+    },
+    "step4": {
+        "message": "Скопируйте **API Key (v3 auth)** и вставьте ниже. Оставьте поле пустым, чтобы использовать общий прокси."
+    },
+    "keyPlaceholder": {
+        "message": "Необязательно — вставьте ключ API сюда…"
+    },
+    "keyToggle": {
+        "message": "Показать / скрыть ключ"
+    },
+    "save": {
+        "message": "Сохранить"
+    },
+    "savedWithKey": {
+        "message": "Сохранено — перезагрузите Letterboxd, чтобы применить."
+    },
+    "savedRelay": {
+        "message": "Сохранено — используется общий прокси."
+    },
+    "cacheEmpty": {
+        "message": "Кэш уже пуст."
+    },
+    "cacheCleared": {
+        "message": "Удалено записей: $1."
+    },
+    "supportRateTitle": {
+        "message": "Нравится расширение?"
+    },
+    "supportRateText": {
+        "message": "Оценка в Chrome Web Store займёт 10 секунд и поможет другим найти расширение."
+    },
+    "supportRateBtn": {
+        "message": "★ Оценить в Chrome Web Store"
+    },
+    "supportKofiTitle": {
+        "message": "Хотите помочь больше?"
+    },
+    "supportKofiText": {
+        "message": "Letterboxd Localized бесплатно и независимо. Чашка кофе на Ko-fi помогает развивать проект!"
+    },
+    "supportKofiBtn": {
+        "message": "Угостить кофе на Ko-fi ☕"
+    },
+    "supportBugTitle": {
+        "message": "Нашли ошибку или есть идея?"
+    },
+    "supportBugText": {
+        "message": "Создайте issue на GitHub — так её исправят быстрее всего."
+    },
+    "supportBugBtn": {
+        "message": "Сообщить на GitHub"
+    },
+    "tmdbNotice": {
+        "message": "Продукт использует TMDB и API TMDB, но не поддерживается и не сертифицируется TMDB."
+    },
+    "footerBy": {
+        "message": "автор:"
+    },
+    "autoTranslated": {
+        "message": "Автоматически переведено через TMDB"
+    },
+    "watchStreaming": {
+        "message": "Стриминг"
+    },
+    "watchStream": {
+        "message": "Подписка"
+    },
+    "watchRentBuy": {
+        "message": "Аренда / Покупка"
+    },
+    "watchNotAvailable": {
+        "message": "Нет в стриминге: $1"
+    },
+    "trailerDefault": {
+        "message": "Трейлер"
+    },
+    "trailerWatch": {
+        "message": "Смотреть трейлер"
+    },
+    "trailerNone": {
+        "message": "Трейлер не найден"
+    },
+    "subtitlesFind": {
+        "message": "Найти субтитры"
+    },
+    "subtitlesTitle": {
+        "message": "Найти субтитры на OpenSubtitles"
+    },
+    "filterClear": {
+        "message": "Сбросить"
+    },
+    "filterLoading": {
+        "message": "Загрузка страниц… $1/$2"
+    },
+    "filterLoadAll": {
+        "message": "Загрузить все страницы ($1)"
+    },
+    "filterLoadAllTip": {
+        "message": "Постепенно загружает остальные страницы, чтобы фильтр охватил весь список"
+    }
 }

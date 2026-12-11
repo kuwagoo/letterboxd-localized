@@ -3,7 +3,9 @@
 // - manifest.json is valid and every file it references exists
 // - every __MSG_x__ used in the manifest exists in the default locale
 // - every locale is valid JSON with well-formed entries
-// - missing locale keys are reported as warnings (Chrome falls back to the default locale)
+// - missing locale keys are reported as warnings (Chrome falls back to the default locale), except the
+//   interface strings, which only exist in the languages the UI is translated into (UI_LOCALES)
+// - every i18n key used by options.html / options.js / content.js exists in the default locale and in UI_LOCALES
 // - every JS file parses
 "use strict";
 const fs = require("fs");
@@ -11,6 +13,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
+const UI_LOCALES = ["ru", "pt_BR"];
 const errors = [];
 const warnings = [];
 const err = m => errors.push(m);
@@ -48,6 +51,15 @@ if (base) {
         const key = u.slice(6, -2);
         if (!base[key]) err(`manifest.json uses ${u}, missing from ${defaultLocale}`);
     }
+    const manifestKeys = new Set(used.map(u => u.slice(6, -2)));
+    // Keys referenced from the code must exist in the default locale
+    const usedInCode = new Set();
+    for (const rel of ["options.html", "options.js", "content.js"]) {
+        if (!exists(rel)) continue;
+        const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+        for (const m of src.matchAll(/data-i18n(?:-\w+)?="(\w+)"|(?:\bt|getMessage)\('(\w+)'/g)) usedInCode.add(m[1] || m[2]);
+    }
+    for (const k of usedInCode) if (!base[k]) err(`i18n key "${k}" is used in the code but missing from ${defaultLocale}`);
     for (const loc of fs.readdirSync(localesDir).sort()) {
         const rel = `_locales/${loc}/messages.json`;
         if (!exists(rel)) { err(`${rel} is missing`); continue; }
@@ -56,7 +68,8 @@ if (base) {
         for (const [k, v] of Object.entries(msgs)) {
             if (!v || typeof v.message !== "string" || !v.message.trim()) err(`${rel}: "${k}" has no message`);
         }
-        const missing = baseKeys.filter(k => !(k in msgs));
+        const required = UI_LOCALES.includes(loc) ? baseKeys : baseKeys.filter(k => manifestKeys.has(k));
+        const missing = required.filter(k => !(k in msgs));
         const extra = Object.keys(msgs).filter(k => !(k in base));
         if (missing.length) warnings.push(`${rel}: ${missing.length} key(s) missing vs ${defaultLocale} (${missing.slice(0, 5).join(", ")}${missing.length > 5 ? ", ..." : ""})`);
         if (extra.length) warnings.push(`${rel}: ${extra.length} key(s) not in ${defaultLocale} (${extra.slice(0, 5).join(", ")})`);
