@@ -192,8 +192,8 @@
         <img src="icon.png" class="header-logo" alt="">
         <div class="header-title">Letterboxd <span>Localized</span></div>
         <div class="header-lang">
-            <span id="lang-saved" class="lang-saved">✓ Saved</span>
-            <select id="language" aria-label="Display language">
+            <span id="lang-saved" class="lang-saved" data-i18n="savedTick">✓ Saved</span>
+            <select id="language" data-i18n-aria="displayLanguage" aria-label="Display language">
                 <option value="ar-AE">Arabic (AR)</option>
                 <option value="be-BY">Belarusian (BY)</option>
                 <option value="bg-BG">Bulgarian (BG)</option>
@@ -259,9 +259,9 @@
 
     <!-- TABS -->
     <div class="tabs">
-        <button class="tab-btn active" data-target="tab-options">Options</button>
-        <button class="tab-btn" data-target="tab-setup">Setup</button>
-        <button class="tab-btn" data-target="tab-support">Support</button>
+        <button class="tab-btn active" data-target="tab-options" data-i18n="tabOptions">Options</button>
+        <button class="tab-btn" data-target="tab-setup" data-i18n="tabSetup">Setup</button>
+        <button class="tab-btn" data-target="tab-support" data-i18n="tabSupport">Support</button>
     </div>
 
     <!-- OPTIONS TAB (default) -->
@@ -270,80 +270,80 @@
             <div class="opt-grid">
                 <div>
                     <div class="opt-section">
-                        <div class="opt-section-title">Localization</div>
+                        <div class="opt-section-title" data-i18n="secLocalization">Localization</div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-titleMode">
-                            <span class="opt-label-text">Localized title <span class="opt-reload-tag" title="Reload Letterboxd to apply to posters">↻</span></span>
-                            <span class="opt-label-note">Posters &amp; film pages</span>
+                            <span class="opt-label-text"><span data-i18n="optTitle">Localized title</span> <span class="opt-reload-tag" data-i18n-title="reloadPosters" title="Reload Letterboxd to apply to posters">↻</span></span>
+                            <span class="opt-label-note" data-i18n="optTitleNote">Posters &amp; film pages</span>
                         </label>
                         <select id="opt-titleMode" class="opt-select">
-                            <option value="off">Off</option>
-                            <option value="both">Both titles</option>
-                            <option value="localized">Localized only</option>
+                            <option value="off" data-i18n="modeOff">Off</option>
+                            <option value="both" data-i18n="modeBoth">Both titles</option>
+                            <option value="localized" data-i18n="modeLocalized">Localized only</option>
                         </select>
                     </div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableSynopsis">
-                            <span class="opt-label-text">Localized synopsis <span class="opt-reload-tag" title="Reload Letterboxd to apply">↻</span></span>
-                            <span class="opt-label-note">Replace the synopsis with a localized one</span>
+                            <span class="opt-label-text"><span data-i18n="optSynopsis">Localized synopsis</span> <span class="opt-reload-tag" data-i18n-title="reloadApply" title="Reload Letterboxd to apply">↻</span></span>
+                            <span class="opt-label-note" data-i18n="optSynopsisNote">Replace the synopsis with a localized one</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableSynopsis"><span class="toggle-slider"></span></label>
                     </div>
                     </div>
                     <div class="opt-section">
-                        <div class="opt-section-title">Cast &amp; subtitles</div>
+                        <div class="opt-section-title" data-i18n="secCast">Cast &amp; subtitles</div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableCastPhotos">
-                            <span class="opt-label-text">Cast photo grid</span>
-                            <span class="opt-label-note">Photos for the top 10 cast members</span>
+                            <span class="opt-label-text" data-i18n="optCast">Cast photo grid</span>
+                            <span class="opt-label-note" data-i18n="optCastNote">Photos for the top 10 cast members</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableCastPhotos"><span class="toggle-slider"></span></label>
                     </div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableSubtitles">
-                            <span class="opt-label-text">OpenSubtitles button</span>
-                            <span class="opt-label-note">Subtitle search link under the watch panel</span>
+                            <span class="opt-label-text" data-i18n="optSubtitles">OpenSubtitles button</span>
+                            <span class="opt-label-note" data-i18n="optSubtitlesNote">Subtitle search link under the watch panel</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableSubtitles"><span class="toggle-slider"></span></label>
                     </div>
                     </div>
                     <div class="cache-box">
                         <div>
-                            <div class="cache-title">Cache</div>
-                            <div class="opt-cache-note">Titles &amp; cast 30d · Streaming 7d</div>
+                            <div class="cache-title" data-i18n="cacheTitle">Cache</div>
+                            <div class="opt-cache-note" data-i18n="cacheNote">Titles &amp; cast 30d · Streaming 7d</div>
                         </div>
-                        <button class="btn-clear-cache" id="clear-cache">Clear cache</button>
+                        <button class="btn-clear-cache" id="clear-cache" data-i18n="clearCache">Clear cache</button>
                     </div>
                     <div id="cache-status" class="cache-status"></div>
                 </div>
                 <div>
                     <div class="opt-section">
-                        <div class="opt-section-title">Streaming</div>
+                        <div class="opt-section-title" data-i18n="secStreaming">Streaming</div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableStreaming">
-                            <span class="opt-label-text">Availability panel</span>
-                            <span class="opt-label-note">Streaming &amp; VOD services for your region</span>
+                            <span class="opt-label-text" data-i18n="optPanel">Availability panel</span>
+                            <span class="opt-label-note" data-i18n="optPanelNote">Streaming &amp; VOD services for your region</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableStreaming"><span class="toggle-slider"></span></label>
                     </div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-hideLetterboxdStreaming">
-                            <span class="opt-label-text">Hide Letterboxd panel</span>
-                            <span class="opt-label-note">Replace the default JustWatch section</span>
+                            <span class="opt-label-text" data-i18n="optHide">Hide Letterboxd panel</span>
+                            <span class="opt-label-note" data-i18n="optHideNote">Replace the default JustWatch section</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-hideLetterboxdStreaming"><span class="toggle-slider"></span></label>
                     </div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableTrailer">
-                            <span class="opt-label-text">Localized trailer</span>
-                            <span class="opt-label-note">Only if available in your language</span>
+                            <span class="opt-label-text" data-i18n="optTrailer">Localized trailer</span>
+                            <span class="opt-label-note" data-i18n="optTrailerNote">Only if available in your language</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableTrailer"><span class="toggle-slider"></span></label>
                     </div>
                     <div class="opt-row">
                         <label class="opt-label" for="opt-enableWatchlistStreaming">
-                            <span class="opt-label-text">Watchlist icons <span class="opt-reload-tag" title="Reload Letterboxd to apply">↻</span></span>
-                            <span class="opt-label-note">Streaming icons on watchlist posters</span>
+                            <span class="opt-label-text"><span data-i18n="optWatchlist">Watchlist icons</span> <span class="opt-reload-tag" data-i18n-title="reloadApply" title="Reload Letterboxd to apply">↻</span></span>
+                            <span class="opt-label-note" data-i18n="optWatchlistNote">Streaming icons on watchlist posters</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableWatchlistStreaming"><span class="toggle-slider"></span></label>
                     </div>
@@ -356,17 +356,17 @@
     <!-- SETUP TAB -->
     <div id="tab-setup" class="tab-content">
         <div class="body">
-            <p class="help-intro"><strong>Nothing to set up: the extension works out of the box.</strong> Data comes from <a href="https://www.themoviedb.org/" target="_blank">The Movie Database (TMDB)</a> through a shared relay. Optionally, add your own free TMDB API key: it is used first and the relay becomes the backup. Handy if you use the extension a lot, or if the relay is ever unavailable.</p>
+            <p class="help-intro" data-i18n-rich="setupIntro"><strong>Nothing to set up: the extension works out of the box.</strong> Data comes from <a href="https://www.themoviedb.org/" target="_blank">The Movie Database (TMDB)</a> through a shared relay. Optionally, add your own free TMDB API key: it is used first and the relay becomes the backup. Handy if you use the extension a lot, or if the relay is ever unavailable.</p>
             <div class="steps">
-                <div class="step"><div class="step-num">1</div><div class="step-body"><p>Create a free account on TMDB</p><a href="https://www.themoviedb.org/signup" target="_blank">→ Sign up on TMDB</a></div></div>
-                <div class="step"><div class="step-num">2</div><div class="step-body"><p>Go to your account <strong>Settings → API</strong></p><a href="https://www.themoviedb.org/settings/api" target="_blank">→ Open API settings</a></div></div>
-                <div class="step"><div class="step-num">3</div><div class="step-body"><p>Request a <strong>Developer</strong> key. Any URL works in the form (e.g. <code>localhost</code>).</p></div></div>
-                <div class="step"><div class="step-num">4</div><div class="step-body"><p>Copy the <strong>API Key (v3 auth)</strong> and paste it below. Leave it empty to use the shared relay.</p></div></div>
+                <div class="step"><div class="step-num">1</div><div class="step-body"><p data-i18n="step1">Create a free account on TMDB</p><a href="https://www.themoviedb.org/signup" target="_blank" data-i18n="step1Link">→ Sign up on TMDB</a></div></div>
+                <div class="step"><div class="step-num">2</div><div class="step-body"><p data-i18n-rich="step2">Go to your account <strong>Settings → API</strong></p><a href="https://www.themoviedb.org/settings/api" target="_blank" data-i18n="step2Link">→ Open API settings</a></div></div>
+                <div class="step"><div class="step-num">3</div><div class="step-body"><p data-i18n-rich="step3">Request a <strong>Developer</strong> key. Any URL works in the form (e.g. <code>localhost</code>).</p></div></div>
+                <div class="step"><div class="step-num">4</div><div class="step-body"><p data-i18n-rich="step4">Copy the <strong>API Key (v3 auth)</strong> and paste it below. Leave it empty to use the shared relay.</p></div></div>
             </div>
             <div class="key-row">
                 <div class="input-row">
-                    <input type="password" id="apiKey" placeholder="Optional — paste your API key here…" spellcheck="false">
-                    <button class="toggle-visibility" id="toggleKey" title="Show / hide key">
+                    <input type="password" id="apiKey" data-i18n-placeholder="keyPlaceholder" placeholder="Optional — paste your API key here…" spellcheck="false">
+                    <button class="toggle-visibility" id="toggleKey" data-i18n-title="keyToggle" title="Show / hide key">
                                 <svg id="icon-eye" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#678" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
                                 </svg>
@@ -375,7 +375,7 @@
                                 </svg>
                             </button>
                 </div>
-                <button class="btn-save" id="save">Save</button>
+                <button class="btn-save" id="save" data-i18n="save">Save</button>
             </div>
             <div id="status" class="status"></div>
         </div>
@@ -388,26 +388,26 @@
                 <div class="support-block">
                     <div class="support-block-icon">⭐</div>
                     <div class="support-block-body">
-                        <p class="support-block-title">Enjoying the extension?</p>
-                        <p class="support-block-text">A quick rating on the Chrome Web Store takes 10 seconds and helps more people discover it.</p>
-                        <a class="support-btn support-btn--star" href="https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab/reviews" target="_blank">★ Rate on Chrome Web Store</a>
+                        <p class="support-block-title" data-i18n="supportRateTitle">Enjoying the extension?</p>
+                        <p class="support-block-text" data-i18n="supportRateText">A quick rating on the Chrome Web Store takes 10 seconds and helps more people discover it.</p>
+                        <a class="support-btn support-btn--star" href="https://chromewebstore.google.com/detail/aecmklmcnonbjfahcgelmgimoagmfnab/reviews" target="_blank" data-i18n="supportRateBtn">★ Rate on Chrome Web Store</a>
                     </div>
                 </div>
                 <div class="support-block">
                     <div class="support-block-icon">☕</div>
                     <div class="support-block-body">
-                        <p class="support-block-title">Want to go further?</p>
-                        <p class="support-block-text">Letterboxd Localized is free and independent. A coffee on Ko-fi keeps development going!</p>
-                        <a class="support-btn" href="https://ko-fi.com/H2H01Z4RMH" target="_blank">Buy me a Ko-fi ☕</a>
+                        <p class="support-block-title" data-i18n="supportKofiTitle">Want to go further?</p>
+                        <p class="support-block-text" data-i18n="supportKofiText">Letterboxd Localized is free and independent. A coffee on Ko-fi keeps development going!</p>
+                        <a class="support-btn" href="https://ko-fi.com/H2H01Z4RMH" target="_blank" data-i18n="supportKofiBtn">Buy me a Ko-fi ☕</a>
                     </div>
                 </div>
                 <div class="support-block wide">
                     <div class="support-block-icon">🐞</div>
                     <div class="support-block-body">
-                        <p class="support-block-title">Found a bug or have an idea?</p>
-                        <p class="support-block-text">Open an issue on GitHub: it is the fastest way to get it fixed.</p>
+                        <p class="support-block-title" data-i18n="supportBugTitle">Found a bug or have an idea?</p>
+                        <p class="support-block-text" data-i18n="supportBugText">Open an issue on GitHub: it is the fastest way to get it fixed.</p>
                     </div>
-                    <a class="support-btn" href="https://github.com/kuwagoo/letterboxd-localized/issues" target="_blank">Report on GitHub</a>
+                    <a class="support-btn" href="https://github.com/kuwagoo/letterboxd-localized/issues" target="_blank" data-i18n="supportBugBtn">Report on GitHub</a>
                 </div>
             </div>
         </div>
@@ -417,9 +417,9 @@
     <div class="footer">
         <div class="tmdb-attribution">
             <a href="https://www.themoviedb.org/" target="_blank" class="tmdb-logo" title="TMDB"><img src="tmdb-logo.svg" alt="TMDB"></a>
-            <span class="tmdb-text">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
+            <span class="tmdb-text" data-i18n="tmdbNotice">This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</span>
         </div>
-        by <a href="https://ko-fi.com/H2H01Z4RMH" target="_blank" class="footer-link">Kuwago</a>
+        <span data-i18n="footerBy">by</span> <a href="https://ko-fi.com/H2H01Z4RMH" target="_blank" class="footer-link">Kuwago</a>
     </div>
 
 </div><!-- /.app-wrapper -->

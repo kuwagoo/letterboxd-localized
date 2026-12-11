@@ -1,4 +1,223 @@
 {
-    "extName": { "message": "Letterboxd Localized", "description": "Nome da extensão" },
-    "extDescription": { "message": "Letterboxd no seu idioma — títulos localizados, sinopse, disponibilidade streaming & fotos do elenco, powered by TMDB.", "description": "Descrição da extensão" }
+    "extName": {
+        "message": "Letterboxd Localized",
+        "description": "Nome da extensão"
+    },
+    "extDescription": {
+        "message": "Letterboxd no seu idioma — títulos localizados, sinopse, disponibilidade streaming & fotos do elenco, powered by TMDB.",
+        "description": "Descrição da extensão"
+    },
+    "tabOptions": {
+        "message": "Opções"
+    },
+    "tabSetup": {
+        "message": "Chave de API"
+    },
+    "tabSupport": {
+        "message": "Apoio"
+    },
+    "displayLanguage": {
+        "message": "Idioma de exibição"
+    },
+    "savedTick": {
+        "message": "✓ Salvo"
+    },
+    "secLocalization": {
+        "message": "Localização"
+    },
+    "optTitle": {
+        "message": "Título traduzido"
+    },
+    "optTitleNote": {
+        "message": "Pôsteres e páginas de filmes"
+    },
+    "reloadPosters": {
+        "message": "Recarregue o Letterboxd para aplicar aos pôsteres"
+    },
+    "reloadApply": {
+        "message": "Recarregue o Letterboxd para aplicar"
+    },
+    "modeOff": {
+        "message": "Desligado"
+    },
+    "modeBoth": {
+        "message": "Ambos"
+    },
+    "modeLocalized": {
+        "message": "Só traduzido"
+    },
+    "optSynopsis": {
+        "message": "Sinopse traduzida"
+    },
+    "optSynopsisNote": {
+        "message": "Substitui a sinopse por uma traduzida"
+    },
+    "secCast": {
+        "message": "Elenco e legendas"
+    },
+    "optCast": {
+        "message": "Grade do elenco"
+    },
+    "optCastNote": {
+        "message": "Fotos dos 10 principais atores"
+    },
+    "optSubtitles": {
+        "message": "Botão do OpenSubtitles"
+    },
+    "optSubtitlesNote": {
+        "message": "Link de busca de legendas abaixo do painel Onde assistir"
+    },
+    "cacheTitle": {
+        "message": "Cache"
+    },
+    "cacheNote": {
+        "message": "Títulos e elenco 30 d · Streaming 7 d"
+    },
+    "clearCache": {
+        "message": "Limpar cache"
+    },
+    "secStreaming": {
+        "message": "Streaming"
+    },
+    "optPanel": {
+        "message": "Painel Onde assistir"
+    },
+    "optPanelNote": {
+        "message": "Streaming, aluguel e compra na sua região"
+    },
+    "optHide": {
+        "message": "Ocultar painel do Letterboxd"
+    },
+    "optHideNote": {
+        "message": "Substitui a seção padrão do JustWatch"
+    },
+    "optTrailer": {
+        "message": "Trailer no seu idioma"
+    },
+    "optTrailerNote": {
+        "message": "Só se existir no seu idioma"
+    },
+    "optWatchlist": {
+        "message": "Selos na watchlist"
+    },
+    "optWatchlistNote": {
+        "message": "Logotipos de streaming nos pôsteres da watchlist"
+    },
+    "setupIntro": {
+        "message": "**Não precisa configurar nada: a extensão funciona logo de cara.** Os dados vêm do [The Movie Database (TMDB)] por um relay compartilhado. Se quiser, adicione a sua própria chave de API gratuita do TMDB: ela é usada primeiro e o relay vira reserva. Útil se você usa muito a extensão ou se o relay ficar indisponível."
+    },
+    "step1": {
+        "message": "Crie uma conta gratuita no TMDB"
+    },
+    "step1Link": {
+        "message": "→ Cadastrar-se no TMDB"
+    },
+    "step2": {
+        "message": "Vá em **Settings → API** na sua conta"
+    },
+    "step2Link": {
+        "message": "→ Abrir as configurações de API"
+    },
+    "step3": {
+        "message": "Peça uma chave **Developer**. Qualquer URL serve no formulário (por exemplo, `localhost`)."
+    },
+    "step4": {
+        "message": "Copie a **API Key (v3 auth)** e cole abaixo. Deixe vazio para usar o relay compartilhado."
+    },
+    "keyPlaceholder": {
+        "message": "Opcional — cole sua chave de API aqui…"
+    },
+    "keyToggle": {
+        "message": "Mostrar / ocultar chave"
+    },
+    "save": {
+        "message": "Salvar"
+    },
+    "savedWithKey": {
+        "message": "Salvo — recarregue o Letterboxd para aplicar."
+    },
+    "savedRelay": {
+        "message": "Salvo — usando o relay compartilhado."
+    },
+    "cacheEmpty": {
+        "message": "O cache já está vazio."
+    },
+    "cacheCleared": {
+        "message": "$1 entradas removidas."
+    },
+    "supportRateTitle": {
+        "message": "Está gostando da extensão?"
+    },
+    "supportRateText": {
+        "message": "Uma avaliação rápida na Chrome Web Store leva 10 segundos e ajuda mais gente a descobrir a extensão."
+    },
+    "supportRateBtn": {
+        "message": "★ Avaliar na Chrome Web Store"
+    },
+    "supportKofiTitle": {
+        "message": "Quer ajudar mais?"
+    },
+    "supportKofiText": {
+        "message": "O Letterboxd Localized é gratuito e independente. Um café no Ko-fi ajuda a manter o desenvolvimento!"
+    },
+    "supportKofiBtn": {
+        "message": "Me pague um Ko-fi ☕"
+    },
+    "supportBugTitle": {
+        "message": "Achou um bug ou tem uma ideia?"
+    },
+    "supportBugText": {
+        "message": "Abra uma issue no GitHub: é o jeito mais rápido de resolver."
+    },
+    "supportBugBtn": {
+        "message": "Reportar no GitHub"
+    },
+    "tmdbNotice": {
+        "message": "Este produto usa o TMDB e as APIs do TMDB, mas não é endossado, certificado ou aprovado pelo TMDB."
+    },
+    "footerBy": {
+        "message": "por"
+    },
+    "autoTranslated": {
+        "message": "Traduzido automaticamente via TMDB"
+    },
+    "watchStreaming": {
+        "message": "Streaming"
+    },
+    "watchStream": {
+        "message": "Streaming"
+    },
+    "watchRentBuy": {
+        "message": "Alugar / Comprar"
+    },
+    "watchNotAvailable": {
+        "message": "Indisponível em streaming: $1"
+    },
+    "trailerDefault": {
+        "message": "Trailer"
+    },
+    "trailerWatch": {
+        "message": "Assistir ao trailer"
+    },
+    "trailerNone": {
+        "message": "Nenhum trailer encontrado"
+    },
+    "subtitlesFind": {
+        "message": "Buscar legendas"
+    },
+    "subtitlesTitle": {
+        "message": "Buscar legendas no OpenSubtitles"
+    },
+    "filterClear": {
+        "message": "Limpar"
+    },
+    "filterLoading": {
+        "message": "Carregando páginas… $1/$2"
+    },
+    "filterLoadAll": {
+        "message": "Carregar todas as páginas ($1)"
+    },
+    "filterLoadAllTip": {
+        "message": "Busca as outras páginas devagar para o filtro cobrir a lista inteira"
+    }
 }

@@ -1,3 +1,36 @@
+// Translate the page: the default (English) text stays in the HTML; messages from _locales override it.
+// Only Russian and Brazilian Portuguese are translated for now, every other language falls back to English.
+function t(key, ...subs) {
+    return chrome.i18n.getMessage(key, subs.map(String));
+}
+
+// "**bold**", "`code`" and "[link text]" (reuses the <a> already in the element) are the only markup allowed in messages.
+function renderRich(el, text) {
+    const link = el.querySelector('a');
+    const nodes = [];
+    for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\])/)) {
+        if (!part) continue;
+        if (part.startsWith('**')) { const n = document.createElement('strong'); n.textContent = part.slice(2, -2); nodes.push(n); }
+        else if (part.startsWith('`')) { const n = document.createElement('code'); n.textContent = part.slice(1, -1); nodes.push(n); }
+        else if (part.startsWith('[') && link) { const n = link.cloneNode(false); n.textContent = part.slice(1, -1); nodes.push(n); }
+        else nodes.push(document.createTextNode(part));
+    }
+    el.replaceChildren(...nodes);
+}
+
+function localizePage() {
+    for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n) || el.textContent;
+    for (const el of document.querySelectorAll('[data-i18n-rich]')) {
+        const text = t(el.dataset.i18nRich);
+        if (text) renderRich(el, text);
+    }
+    for (const el of document.querySelectorAll('[data-i18n-title]')) el.title = t(el.dataset.i18nTitle) || el.title;
+    for (const el of document.querySelectorAll('[data-i18n-placeholder]')) el.placeholder = t(el.dataset.i18nPlaceholder) || el.placeholder;
+    for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria) || el.getAttribute('aria-label'));
+    document.documentElement.lang = chrome.i18n.getUILanguage();
+}
+localizePage();
+
 // Tab switching
 document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.getAttribute('data-target')));
@@ -28,7 +61,7 @@ document.getElementById('save').addEventListener('click', () => {
     // The key is optional: empty = clear the personal key and use the relay.
     const saveKey = key ? chrome.storage.local.set({ tmdbApiKey: key, language }) : chrome.storage.local.remove('tmdbApiKey').then(() => chrome.storage.local.set({ language }));
     saveKey.then(() => {
-        status.textContent = key ? 'Saved — reload Letterboxd to apply.' : 'Saved — using the shared relay.';
+        status.textContent = key ? t('savedWithKey') : t('savedRelay');
         status.className = 'status success';
         updateBadge(language);
         // If we're in the Setup tab, switch to Options after a short delay
@@ -123,13 +156,13 @@ document.getElementById('clear-cache').addEventListener('click', () => {
             k.startsWith('trailer_v1_')
         );
         if (!cacheKeys.length) {
-            statusEl.textContent = 'Cache is already empty.';
+            statusEl.textContent = t('cacheEmpty');
             statusEl.className = 'cache-status';
             setTimeout(() => { statusEl.textContent = ''; }, 3000);
             return;
         }
         chrome.storage.local.remove(cacheKeys, () => {
-            statusEl.textContent = `${cacheKeys.length} entries cleared.`;
+            statusEl.textContent = t('cacheCleared', cacheKeys.length);
             statusEl.className = 'cache-status';
             setTimeout(() => { statusEl.textContent = ''; }, 3000);
         });
