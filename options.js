@@ -12,7 +12,7 @@ function t(key, ...subs) {
 
 async function loadUiMessages(language) {
     const [lang, region] = language.split('-');
-    const locale = lang === 'ru' ? 'ru' : (lang === 'pt' && region === 'BR' ? 'pt_BR' : null);
+    const locale = lang === 'ru' ? 'ru' : (lang === 'pt' ? ({ BR: 'pt_BR', PT: 'pt_PT' })[region] || null : null);
     uiMessages = null;
     if (!locale) return;
     try { uiMessages = await (await fetch(chrome.runtime.getURL(`_locales/${locale}/messages.json`))).json(); }

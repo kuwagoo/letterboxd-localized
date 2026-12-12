@@ -81,10 +81,12 @@ chrome.runtime.onInstalled.addListener(async details => {
 });
 
 // Interface languages that follow the extension's display language (the rest follows the browser language).
-const UI_LOCALES = { ru: 'ru', pt: 'pt_BR' };
+// Portuguese (Portugal) reuses the Brazilian Portuguese texts.
 function uiLocaleFor(language) {
     const [lang, region] = String(language || '').split('-');
-    return lang === 'pt' ? (region === 'BR' ? 'pt_BR' : null) : (UI_LOCALES[lang] || null);
+    if (lang === 'ru') return 'ru';
+    if (lang === 'pt') return region === 'PT' ? 'pt_PT' : (region === 'BR' ? 'pt_BR' : null);
+    return null;
 }
 
 async function handleGetUiMessages(language) {

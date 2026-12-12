@@ -13,7 +13,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
-const UI_LOCALES = ["ru", "pt_BR"];
+const UI_LOCALES = ["ru", "pt_BR", "pt_PT"];
 const errors = [];
 const warnings = [];
 const err = m => errors.push(m);
