@@ -20,7 +20,7 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 - **Localized titles everywhere** — Titles are localized on film pages, posters (on hover), reviews, diary, lists, search results and activity, so you always know what you're looking at in your own language.
 - **Title display mode** — Choose how titles are shown: **Off**, **Both** (original and localized) or **Localized only**.
 - **Localized synopsis** — The film's overview is replaced by the version in your language, with a toggle to switch back to the original English at any time.
-- **59 content languages** — French, German, Spanish, Italian, Portuguese, Japanese, Korean, Arabic, Russian, Chinese, Turkish, Polish, and many more — pick any of them in the options. The extension's own interface is translated into 47 languages.
+- **59 content languages** — French, German, Spanish, Italian, Portuguese, Japanese, Korean, Arabic, Russian, Chinese, Turkish, Polish, and many more — pick any of them in the options. The extension's own interface is available in English, Russian and Brazilian Portuguese.
 
 ![Localized titles](screen/03-screenshot-localized-titles.png)
 
