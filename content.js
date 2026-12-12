@@ -531,8 +531,9 @@ const ICON_YOUTUBE = '<svg class="loc-watch-icon loc-icon-yt" viewBox="0 0 28 20
 const ICON_SUBTITLES = '<svg class="loc-watch-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3.5" fill="none" stroke="#00e054" stroke-width="2"/><path d="M10.2 10.2a2.2 2.2 0 1 0 0 3.6M16.6 10.2a2.2 2.2 0 1 0 0 3.6" fill="none" stroke="#00e054" stroke-width="2" stroke-linecap="round"/></svg>';
 // Builds an SVG element from one of the constant icon strings above (no innerHTML)
 function svgFromString(svg) {
-    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-    return document.importNode(doc.documentElement, true);
+    // The HTML parser gives the <svg> its proper namespace (the strings have no xmlns)
+    const doc = new DOMParser().parseFromString(svg, 'text/html');
+    return document.importNode(doc.body.firstElementChild, true);
 }
 
 // Fills a button with: icon, label and optionally a chevron
