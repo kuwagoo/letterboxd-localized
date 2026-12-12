@@ -529,6 +529,21 @@ function processCastList(tmdbId) {
 // Inline icons (simple generic shapes: play button, closed-captions badge, chevron)
 const ICON_YOUTUBE = '<svg class="loc-watch-icon loc-icon-yt" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5" fill="#f00"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>';
 const ICON_SUBTITLES = '<svg class="loc-watch-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3.5" fill="none" stroke="#00e054" stroke-width="2"/><path d="M10.2 10.2a2.2 2.2 0 1 0 0 3.6M16.6 10.2a2.2 2.2 0 1 0 0 3.6" fill="none" stroke="#00e054" stroke-width="2" stroke-linecap="round"/></svg>';
+// Builds an SVG element from one of the constant icon strings above (no innerHTML)
+function svgFromString(svg) {
+    // The HTML parser gives the <svg> its proper namespace (the strings have no xmlns)
+    const doc = new DOMParser().parseFromString(svg, 'text/html');
+    return document.importNode(doc.body.firstElementChild, true);
+}
+
+// Fills a button with: icon, label and optionally a chevron
+function fillActionButton(el, iconSvg, label, withChevron) {
+    const span = document.createElement('span');
+    span.textContent = label;
+    el.replaceChildren(svgFromString(iconSvg), span);
+    if (withChevron) el.appendChild(svgFromString(ICON_CHEVRON));
+}
+
 const ICON_CHEVRON = '<svg class="loc-watch-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function watchForPanel(tmdbId, imdbId) {
@@ -626,11 +641,11 @@ function buildLocWatchPanel(tmdbId, imdbId, watchPanel) {
                         el.target = '_blank';
                         el.rel = 'noopener noreferrer';
                         el.title = res.name || i18n('trailerDefault');
-                        el.innerHTML = `${ICON_YOUTUBE}<span>${i18n('trailerWatch')}</span>${ICON_CHEVRON}`;
+                        fillActionButton(el, ICON_YOUTUBE, i18n('trailerWatch'), true);
                     } else {
                         el = document.createElement('span');
                         el.className = 'is-disabled';
-                        el.innerHTML = `${ICON_YOUTUBE}<span>${i18n('trailerNone')}</span>`;
+                        fillActionButton(el, ICON_YOUTUBE, i18n('trailerNone'), false);
                     }
                     el.classList.add('loc-watch-action', 'loc-watch-trailer');
                     actions.prepend(el);
@@ -711,7 +726,7 @@ function buildSubtitlesButton(imdbId) {
     btn.href = url;
     btn.target = '_blank';
     btn.rel = 'noopener noreferrer';
-    btn.innerHTML = `${ICON_SUBTITLES}<span>${i18n('subtitlesFind')}</span>${ICON_CHEVRON}`;
+    fillActionButton(btn, ICON_SUBTITLES, i18n('subtitlesFind'), true);
     btn.title = i18n('subtitlesTitle');
     return btn;
 }
@@ -1100,8 +1115,12 @@ function buildExtraFilm(film, template) {
     const frame = document.createElement('a');
     frame.className = 'frame';
     frame.href = film.href;
-    frame.innerHTML = '<span class="frame-title"></span><span class="overlay"></span>';
-    frame.querySelector('.frame-title').textContent = film.name;
+    const frameTitle = document.createElement('span');
+    frameTitle.className = 'frame-title';
+    frameTitle.textContent = film.name;
+    const frameOverlay = document.createElement('span');
+    frameOverlay.className = 'overlay';
+    frame.append(frameTitle, frameOverlay);
     poster.append(img, frame);
     wrap.appendChild(poster);
     li.appendChild(wrap);
