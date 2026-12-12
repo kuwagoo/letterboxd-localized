@@ -1,7 +1,22 @@
 // Translate the page: the default (English) text stays in the HTML; messages from _locales override it.
 // Only Russian and Brazilian Portuguese are translated for now, every other language falls back to English.
+// The display language chosen in the popup wins when it is Russian or Brazilian Portuguese
+// (messages loaded by hand); otherwise chrome.i18n uses the browser language.
+let uiMessages = null;
 function t(key, ...subs) {
-    return chrome.i18n.getMessage(key, subs.map(String));
+    const list = subs.map(String);
+    const entry = uiMessages && uiMessages[key];
+    if (!entry) return chrome.i18n.getMessage(key, list);
+    return entry.message.replace(/\$(\d)/g, (m, i) => list[i - 1] ?? '');
+}
+
+async function loadUiMessages(language) {
+    const [lang, region] = language.split('-');
+    const locale = lang === 'ru' ? 'ru' : (lang === 'pt' && region === 'BR' ? 'pt_BR' : null);
+    uiMessages = null;
+    if (!locale) return;
+    try { uiMessages = await (await fetch(chrome.runtime.getURL(`_locales/${locale}/messages.json`))).json(); }
+    catch (e) { /* fall back to chrome.i18n */ }
 }
 
 // "**bold**", "`code`" and "[link text]" (reuses the <a> already in the element) are the only markup allowed in messages.
@@ -29,7 +44,6 @@ function localizePage() {
     for (const el of document.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria) || el.getAttribute('aria-label'));
     document.documentElement.lang = chrome.i18n.getUILanguage();
 }
-localizePage();
 
 // Tab switching
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -96,6 +110,7 @@ chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 
     const lang = result.language || 'fr-FR';
     document.getElementById('language').value = lang;
     updateBadge(lang);
+    loadUiMessages(lang).then(localizePage);
 
     for (const [key, def] of Object.entries(toggleDefaults)) {
         const el = document.getElementById(`opt-${key}`);
@@ -108,6 +123,7 @@ document.getElementById('language').addEventListener('change', () => {
     const lang = document.getElementById('language').value;
     chrome.storage.local.set({ language: lang });
     updateBadge(lang);
+    loadUiMessages(lang).then(localizePage);
     // Flash "✓ Saved"
     const savedEl = document.getElementById('lang-saved');
     if (savedEl) {

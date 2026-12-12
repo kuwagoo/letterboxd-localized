@@ -80,7 +80,25 @@ chrome.runtime.onInstalled.addListener(async details => {
     if (!language) chrome.storage.local.set({ language: pickLanguage(chrome.i18n.getUILanguage()) });
 });
 
+// Interface languages that follow the extension's display language (the rest follows the browser language).
+const UI_LOCALES = { ru: 'ru', pt: 'pt_BR' };
+function uiLocaleFor(language) {
+    const [lang, region] = String(language || '').split('-');
+    return lang === 'pt' ? (region === 'BR' ? 'pt_BR' : null) : (UI_LOCALES[lang] || null);
+}
+
+async function handleGetUiMessages(language) {
+    const locale = uiLocaleFor(language);
+    if (!locale) return null;
+    const res = await fetch(chrome.runtime.getURL(`_locales/${locale}/messages.json`));
+    return res.ok ? res.json() : null;
+}
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+    if (request.action === "getUiMessages") {
+        handleGetUiMessages(request.language).then(sendResponse).catch(() => sendResponse(null));
+        return true;
+    }
     if (request.action === "fetchFrenchTitle") {
         handleFetchLocalizedData(request.slug, request.imdbId, request.tmdbId, request.forceUpdate)
             .then(sendResponse)
