@@ -5,6 +5,7 @@ languages with the largest audiences. The English listing remains the default.
 
 | Language | File |
 |----------|------|
+| English (en) | [en.md](en.md) |
 | Russian (ru) | [ru.md](ru.md) |
 | Brazilian Portuguese (pt-BR) | [pt-BR.md](pt-BR.md) |
 

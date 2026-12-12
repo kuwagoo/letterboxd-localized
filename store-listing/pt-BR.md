@@ -19,6 +19,7 @@ O Letterboxd é uma plataforma incrível, mas títulos, sinopses e outras inform
 • Modo de exibição dos títulos: Desligado, Ambos (original e traduzido) ou Só traduzido.
 • Sinopse no seu idioma, com um botão para voltar ao original em inglês quando quiser.
 • 59 idiomas de conteúdo: português, inglês, francês, alemão, espanhol, italiano, russo, japonês, coreano, chinês, árabe, turco, polonês e muitos outros.
+• A interface da própria extensão está disponível em inglês, russo e português do Brasil.
 
 ✨ EXTRAS
 • Grade do elenco: fotos e nomes dos personagens dos 10 principais atores, direto na página do filme.
