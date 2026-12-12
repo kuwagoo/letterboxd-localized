@@ -219,5 +219,11 @@
     },
     "filterLoadAllTip": {
         "message": "Постепенно загружает остальные страницы, чтобы фильтр охватил весь список"
+    },
+    "synopsisShowOriginal": {
+        "message": "Показать оригинал (EN)"
+    },
+    "synopsisShowTranslated": {
+        "message": "Показать перевод ($1)"
     }
 }

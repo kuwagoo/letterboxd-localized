@@ -435,19 +435,19 @@ function injectFrenchSynopsis(overview, langCode = 'en-US') {
         toggleLink.className = 'fr-synopsis-toggle';
         toggleLink.href = '#';
         toggleLink.style.cssText = 'display:block; margin-top:8px; font-size:0.75em; color:#678; text-decoration:none; opacity:0.6; cursor:pointer;';
-        toggleLink.innerText = "Show original version (EN)";
+        toggleLink.innerText = i18n('synopsisShowOriginal');
         toggleLink.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
             if (showingTranslated) {
                 existingP.replaceChildren(...originalNodes.map(n => n.cloneNode(true)));
                 showingTranslated = false;
-                toggleLink.innerText = `Show translated version (${langShort})`;
+                toggleLink.innerText = i18n('synopsisShowTranslated', langShort);
                 syncCondensed();
             } else {
                 existingP.replaceChildren(...buildTranslated());
                 showingTranslated = true;
-                toggleLink.innerText = "Show original version (EN)";
+                toggleLink.innerText = i18n('synopsisShowOriginal');
                 syncCondensed();
             }
         });

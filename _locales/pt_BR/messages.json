@@ -219,5 +219,11 @@
     },
     "filterLoadAllTip": {
         "message": "Busca as outras páginas devagar para o filtro cobrir a lista inteira"
+    },
+    "synopsisShowOriginal": {
+        "message": "Mostrar versão original (EN)"
+    },
+    "synopsisShowTranslated": {
+        "message": "Mostrar versão traduzida ($1)"
     }
 }

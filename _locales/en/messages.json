@@ -219,5 +219,11 @@
     },
     "filterLoadAllTip": {
         "message": "Fetches the other pages slowly so the filter covers the whole list"
+    },
+    "synopsisShowOriginal": {
+        "message": "Show original version (EN)"
+    },
+    "synopsisShowTranslated": {
+        "message": "Show translated version ($1)"
     }
 }
