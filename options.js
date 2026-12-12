@@ -168,6 +168,7 @@ document.getElementById('clear-cache').addEventListener('click', () => {
             k.includes('_cache_v7_') ||
             k.startsWith('tmdbid_v1_') ||
             k.startsWith('watch_v1_') ||
+            k.startsWith('poster_v1_') ||
             k.startsWith('credits_v1_') ||
             k.startsWith('trailer_v1_')
         );

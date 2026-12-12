@@ -112,7 +112,8 @@ function setHeadingMode({ target, original, localized, sub }) {
     const node = target.children.length
         ? [...target.childNodes].find(n => n.nodeType === 3 && n.textContent.trim())
         : target;
-    if (node) node.textContent = text;
+    // Keep the surrounding whitespace (e.g. between an activity verb and the title).
+    if (node) node.textContent = (node.textContent.match(/^\s*/)[0]) + text + (node.textContent.match(/\s*$/)[0]);
     if (sub) sub.style.display = mode === 'both' ? '' : 'none';
 }
 
@@ -137,7 +138,7 @@ const SEL = {
     watchPanel:   ['section.watch-panel', '.watch-panel', '[class*="watch-panel"]'],
     reviewHeader: ['.inline-production-masthead .primaryname a', '.inline-production-masthead .name a', '.production-masthead .name a'],
     // Film titles written as text in lists, diary rows, activity, search results... (the film page headline is handled separately)
-    textTitle:    ['.primaryname a[href*="/film/"]', '.film-title-wrapper a[href*="/film/"]'],
+    textTitle:    ['.primaryname a[href*="/film/"]', '.film-title-wrapper a[href*="/film/"]', '.activity-summary a.target[href*="/film/"]'],
     watchlistItem:['.griditem [data-item-slug]', '.poster-grid [data-item-slug]', '.poster-list [data-item-slug]', 'li.griditem [data-film-slug]'],
 };
 
@@ -788,7 +789,9 @@ function processTextTitles() {
             if (link.closest('.fr-headline-subtitle, .review-fr-subtitle')) return;
             const href = link.getAttribute('href') || '';
             const slug = (href.split('/film/')[1] || '').split('/')[0];
-            const original = link.textContent.trim();
+            // Activity links hold a verb in a child span ("watched"): only the title's own text node counts.
+            const titleNode = link.children.length ? [...link.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()) : link;
+            const original = (titleNode ? titleNode.textContent : '').trim();
             if (!slug || !original) return;
             chrome.runtime.sendMessage({ action: "fetchFrenchTitle", slug }, (response) => {
                 if (chrome.runtime.lastError || !response?.title || !link.isConnected) return;

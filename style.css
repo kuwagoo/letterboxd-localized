@@ -210,6 +210,14 @@
     font-family: "Graphik-Regular-Web", sans-serif;
 }
 
+/* Activity rows are a sentence: keep the localized title inline, in brackets */
+.activity-summary .fr-text-subtitle {
+    display: inline;
+    font-size: inherit;
+}
+.activity-summary .fr-text-subtitle::before { content: "("; }
+.activity-summary .fr-text-subtitle::after { content: ")"; }
+
 .fr-headline-subtitle {
     font-size: 1.1rem;
     color: #9ab;
