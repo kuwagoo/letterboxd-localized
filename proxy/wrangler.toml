@@ -1,6 +1,12 @@
 name = "letterboxd-localized-tmdb"
 main = "worker.js"
-compatibility_date = "2025-01-01"
+compatibility_date = "2026-12-04"
+
+# Keep the settings the Worker had in the dashboard (otherwise wrangler deploy overrides them).
+preview_urls = false
+
+[observability]
+enabled = true
 
 # Per-IP rate limit: 120 requests / 60 s (a film page makes ~5 requests, a loaded watchlist ~40).
 [[ratelimits]]
