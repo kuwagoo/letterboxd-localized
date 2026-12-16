@@ -103,7 +103,7 @@ const toggleDefaults = {
     enableWatchlistStreaming: true,
 };
 
-chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', ...Object.keys(toggleDefaults)], (result) => {
+chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 'shareStats', ...Object.keys(toggleDefaults)], (result) => {
     // Title mode (off / both / localized); falls back on the old on/off toggle for settings saved before it existed.
     document.getElementById('opt-titleMode').value = result.titleMode || (result.enableTitle === false ? 'off' : 'both');
     if (result.tmdbApiKey) apiKeyInput.value = result.tmdbApiKey;
@@ -111,6 +111,8 @@ chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 
     document.getElementById('language').value = lang;
     updateBadge(lang);
     loadUiMessages(lang).then(localizePage);
+
+    document.getElementById('opt-shareStats').checked = result.shareStats !== false;
 
     for (const [key, def] of Object.entries(toggleDefaults)) {
         const el = document.getElementById(`opt-${key}`);
@@ -155,6 +157,9 @@ for (const key of Object.keys(toggleDefaults)) {
         });
     });
 }
+
+// Anonymous usage stats (Support tab): on by default, off as soon as the toggle is unchecked
+document.getElementById('opt-shareStats').addEventListener('change', e => chrome.storage.local.set({ shareStats: e.target.checked }));
 
 // Clear cache
 document.getElementById('clear-cache').addEventListener('click', () => {

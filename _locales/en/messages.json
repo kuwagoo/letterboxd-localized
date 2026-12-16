@@ -172,6 +172,12 @@
     "supportBugBtn": {
         "message": "Report on GitHub"
     },
+    "supportStatsTitle": {
+        "message": "Share anonymous usage stats"
+    },
+    "supportStatsText": {
+        "message": "Once a day, sends your language and settings (nothing else, no ID) to help pick better defaults."
+    },
     "tmdbNotice": {
         "message": "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB."
     },

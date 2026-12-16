@@ -3,6 +3,38 @@ const storageGet = keys => new Promise(resolve => chrome.storage.local.get(keys,
 // TMDB relay (Cloudflare Worker). Leave empty if no Worker is deployed:
 // the extension then only uses the user's own TMDB key.
 const PROXY_URL = 'https://letterboxd-localized-tmdb.lbxd-localized.workers.dev';
+// Anonymous usage stats: at most one ping a day, only the language, the settings and the version (no ID, no film, no URL).
+// The user can turn it off in the Support tab. The relay only increments aggregate counters.
+const STATS_TOGGLES = ['enableSynopsis', 'enableCastPhotos', 'enableStreaming', 'hideLetterboxdStreaming', 'enableSubtitles', 'enableTrailer', 'enableWatchlistStreaming'];
+const STATS_DEFAULTS = { enableSynopsis: true, enableCastPhotos: true, enableStreaming: true, hideLetterboxdStreaming: false, enableSubtitles: true, enableTrailer: true, enableWatchlistStreaming: true };
+
+async function sendUsageStats() {
+    try {
+        if (!PROXY_URL) return;
+        // Firefox: data collection is optional and granted by the user in the add-on settings; no grant, no ping.
+        if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getBrowserInfo) {
+            const granted = await browser.permissions.contains({ data_collection: ['technicalAndInteraction'] });
+            if (!granted) return;
+        }
+        const s = await storageGet(['shareStats', 'statsLastSent', 'language', 'titleMode', 'enableTitle', 'tmdbApiKey', ...STATS_TOGGLES]);
+        if (s.shareStats === false) return;
+        const today = new Date().toISOString().slice(0, 10);
+        if (s.statsLastSent === today) return;
+        const settings = {};
+        for (const k of STATS_TOGGLES) settings[k] = s[k] !== undefined ? !!s[k] : STATS_DEFAULTS[k];
+        settings.titleMode = s.titleMode || (s.enableTitle === false ? 'off' : 'both');
+        settings.ownKey = !!s.tmdbApiKey;
+        const res = await fetch(`${PROXY_URL}/stats`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain' },
+            body: JSON.stringify({ version: chrome.runtime.getManifest().version, language: s.language || 'unknown', settings }),
+        });
+        if (res.ok) await chrome.storage.local.set({ statsLastSent: today });
+    } catch (e) { /* stats are best effort */ }
+}
+sendUsageStats();
+chrome.runtime.onStartup.addListener(sendUsageStats);
+
 const TMDB_URL = 'https://api.themoviedb.org';
 
 // TMDB v3 call: the user's own key first if set, otherwise (or if it fails) the relay.
