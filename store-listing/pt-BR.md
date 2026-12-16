@@ -31,7 +31,7 @@ O Letterboxd é uma plataforma incrível, mas títulos, sinopses e outras inform
 Instalou, pronto. Não precisa de conta nem de chave de API. Cada recurso pode ser ligado ou desligado separadamente no popup. Se quiser, você pode usar a sua própria chave gratuita do TMDB.
 
 🔒 PRIVACIDADE
-As requisições vão só para o TMDB (por um pequeno relay que adiciona a chave da extensão) e tratam apenas de dados de filmes. Os resultados ficam em cache no seu navegador. Os links do YouTube e do OpenSubtitles só abrem quando você clica.
+As requisições vão só para o TMDB (por um pequeno relay que adiciona a chave da extensão) e tratam apenas de dados de filmes. Os resultados ficam em cache no seu navegador. Uma vez por dia, a extensão pode enviar estatísticas anônimas de uso (idioma escolhido, configurações e versão, sem identificador, endereço IP nem dados de navegação armazenados) para ajudar a escolher melhores padrões; você pode desativar isso na aba Apoio. Os links do YouTube e do OpenSubtitles só abrem quando você clica.
 
 Código aberto (MIT): https://github.com/kuwagoo/letterboxd-localized
 

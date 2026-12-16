@@ -33,7 +33,7 @@ Letterboxd is a great platform, but titles, synopses and other details are displ
 Install it and you're done: no account or API key needed. Every feature can be switched on or off in the popup. Optionally, you can use your own free TMDB API key.
 
 🔒 PRIVACY
-Requests for read-only movie lookups go through a small relay (a Cloudflare Worker) that adds the extension's TMDB key. Results are cached locally in your browser. No personal data is collected. YouTube and OpenSubtitles links only open when you click them.
+Requests for read-only movie lookups go through a small relay (a Cloudflare Worker) that adds the extension's TMDB key. Results are cached locally in your browser. No personal data is collected. Once a day the extension can send anonymous usage stats (your chosen language, your settings and the extension version, with no identifier, IP address or browsing data stored) to help choose better defaults; you can turn it off in the Support tab. YouTube and OpenSubtitles links only open when you click them.
 
 Open source (MIT): https://github.com/kuwagoo/letterboxd-localized
 
