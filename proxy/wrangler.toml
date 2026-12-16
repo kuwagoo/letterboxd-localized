@@ -14,4 +14,4 @@ namespace_id = "1001"
 # then paste the returned id below. Read the stats with the STATS_TOKEN secret: npx wrangler secret put STATS_TOKEN
 [[kv_namespaces]]
 binding = "STATS"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "159e16cf6fea4d1f809b04a09ead400b"
