@@ -8,7 +8,6 @@ const PROXY_URL = 'https://letterboxd-localized-tmdb.lbxd-localized.workers.dev'
 const STATS_TOGGLES = ['enableSynopsis', 'enableCastPhotos', 'enableStreaming', 'hideLetterboxdStreaming', 'enableSubtitles', 'enableTrailer', 'enableWatchlistStreaming'];
 const STATS_DEFAULTS = { enableSynopsis: true, enableCastPhotos: true, enableStreaming: true, hideLetterboxdStreaming: false, enableSubtitles: true, enableTrailer: true, enableWatchlistStreaming: true };
 
-// No stored language means the user never touched the settings: the effective language is the default (fr-FR, same as content.js).
 async function sendUsageStats() {
     try {
         if (!PROXY_URL) return;
@@ -33,7 +32,7 @@ async function sendUsageStats() {
         const res = await fetch(`${PROXY_URL}/stats`, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ version: chrome.runtime.getManifest().version, language: s.language || 'fr-FR', settings }),
+            body: JSON.stringify({ version: chrome.runtime.getManifest().version, language: s.language || 'unknown', settings }),
         });
         if (res.ok) await chrome.storage.local.set({ statsLastSent: today });
     } catch (e) { /* stats are best effort */ }
@@ -104,7 +103,7 @@ function pickLanguage(browserLocale) {
 }
 
 // On a fresh install, preselect the language of the browser. The user can change it in the popup.
-// Updates are left alone: existing users keep what they have.
+// On update, only users with no stored language get it; the others keep what they have.
 chrome.runtime.onInstalled.addListener(async details => {
     // The old "localized title" on/off toggle became a 3-way mode: on -> both titles, off -> off.
     const old = await storageGet(['enableTitle', 'titleMode']);
@@ -113,7 +112,8 @@ chrome.runtime.onInstalled.addListener(async details => {
     }
     if (old.enableTitle !== undefined) await chrome.storage.local.remove('enableTitle');
 
-    if (details.reason !== 'install') return;
+    // Install, or update of a version that never stored a language (installed before the browser-language preselection): detect it the same way.
+    if (details.reason !== 'install' && details.reason !== 'update') return;
     const { language } = await storageGet(['language']);
     if (!language) chrome.storage.local.set({ language: pickLanguage(chrome.i18n.getUILanguage()) });
 });
