@@ -8,6 +8,7 @@ const PROXY_URL = 'https://letterboxd-localized-tmdb.lbxd-localized.workers.dev'
 const STATS_TOGGLES = ['enableSynopsis', 'enableCastPhotos', 'enableStreaming', 'hideLetterboxdStreaming', 'enableSubtitles', 'enableTrailer', 'enableWatchlistStreaming'];
 const STATS_DEFAULTS = { enableSynopsis: true, enableCastPhotos: true, enableStreaming: true, hideLetterboxdStreaming: false, enableSubtitles: true, enableTrailer: true, enableWatchlistStreaming: true };
 
+// No stored language means the user never touched the settings: the effective language is the default (fr-FR, same as content.js).
 async function sendUsageStats() {
     try {
         if (!PROXY_URL) return;
@@ -27,7 +28,7 @@ async function sendUsageStats() {
         const res = await fetch(`${PROXY_URL}/stats`, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify({ version: chrome.runtime.getManifest().version, language: s.language || 'unknown', settings }),
+            body: JSON.stringify({ version: chrome.runtime.getManifest().version, language: s.language || 'fr-FR', settings }),
         });
         if (res.ok) await chrome.storage.local.set({ statsLastSent: today });
     } catch (e) { /* stats are best effort */ }
