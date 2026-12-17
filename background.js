@@ -18,6 +18,11 @@ async function sendUsageStats() {
         }
         const s = await storageGet(['shareStats', 'statsLastSent', 'language', 'titleMode', 'enableTitle', 'tmdbApiKey', ...STATS_TOGGLES]);
         if (s.shareStats === false) return;
+        // On a fresh install the first ping can run before onInstalled has stored the browser language: wait a moment and read it again.
+        if (!s.language) {
+            await new Promise(r => setTimeout(r, 2000));
+            s.language = (await storageGet(['language'])).language;
+        }
         const today = new Date().toISOString().slice(0, 10);
         if (s.statsLastSent === today) return;
         const settings = {};
@@ -98,7 +103,7 @@ function pickLanguage(browserLocale) {
 }
 
 // On a fresh install, preselect the language of the browser. The user can change it in the popup.
-// Updates are left alone: existing users keep what they have.
+// On update, only users with no stored language get it; the others keep what they have.
 chrome.runtime.onInstalled.addListener(async details => {
     // The old "localized title" on/off toggle became a 3-way mode: on -> both titles, off -> off.
     const old = await storageGet(['enableTitle', 'titleMode']);
@@ -107,7 +112,8 @@ chrome.runtime.onInstalled.addListener(async details => {
     }
     if (old.enableTitle !== undefined) await chrome.storage.local.remove('enableTitle');
 
-    if (details.reason !== 'install') return;
+    // Install, or update of a version that never stored a language (installed before the browser-language preselection): detect it the same way.
+    if (details.reason !== 'install' && details.reason !== 'update') return;
     const { language } = await storageGet(['language']);
     if (!language) chrome.storage.local.set({ language: pickLanguage(chrome.i18n.getUILanguage()) });
 });
