@@ -19,6 +19,11 @@ async function sendUsageStats() {
         }
         const s = await storageGet(['shareStats', 'statsLastSent', 'language', 'titleMode', 'enableTitle', 'tmdbApiKey', ...STATS_TOGGLES]);
         if (s.shareStats === false) return;
+        // On a fresh install the first ping can run before onInstalled has stored the browser language: wait a moment and read it again.
+        if (!s.language) {
+            await new Promise(r => setTimeout(r, 2000));
+            s.language = (await storageGet(['language'])).language;
+        }
         const today = new Date().toISOString().slice(0, 10);
         if (s.statsLastSent === today) return;
         const settings = {};
