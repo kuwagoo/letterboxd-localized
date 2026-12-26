@@ -347,9 +347,16 @@ async function handleFetchTrailer(tmdbId, language) {
 // Search-bar suggestions: TMDB matches the query against the original, translated and alternative titles of a film,
 // whatever the language of the query. Results are kept in memory only (the relay caches them as well).
 const searchCache = new Map();
+
+// Firefox: sending the typed text is optional data collection. Nothing is sent until the user grants it, which the
+// popup asks for when search suggestions are switched on.
+async function searchAllowed() {
+    if (typeof browser === 'undefined' || !browser.runtime?.getBrowserInfo) return true;
+    return browser.permissions.contains({ data_collection: ['searchTerms'] });
+}
 async function handleSearchFilms(query) {
     const text = String(query || '').trim().slice(0, 100);
-    if (!text) return { results: [] };
+    if (!text || !(await searchAllowed())) return { results: [] };
     const { language = 'fr-FR' } = await storageGet(['language']);
     const key = `${language}|${text.toLowerCase()}`;
     if (searchCache.has(key)) return searchCache.get(key);
@@ -373,7 +380,7 @@ async function handleSearchFilms(query) {
 // English titles (the ones Letterboxd displays) for the same search, asked only when a suggestion needs one.
 async function handleEnglishTitles(query) {
     const text = String(query || '').trim().slice(0, 100);
-    if (!text) return { titles: {} };
+    if (!text || !(await searchAllowed())) return { titles: {} };
     const key = `en|${text.toLowerCase()}`;
     if (searchCache.has(key)) return searchCache.get(key);
 
