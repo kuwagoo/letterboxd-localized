@@ -101,6 +101,7 @@ const toggleDefaults = {
     enableSubtitles: true,
     enableTrailer: true,
     enableWatchlistStreaming: true,
+    enableSearch: true,
 };
 
 chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 'shareStats', ...Object.keys(toggleDefaults)], (result) => {

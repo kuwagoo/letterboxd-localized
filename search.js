@@ -133,7 +133,7 @@
 
     async function search(input) {
         const query = input.value.trim();
-        if (!longEnough(query)) { pool = new Map(); lastQuery = ''; closeBox(); return; }
+        if (!settings.enableSearch || !longEnough(query)) { pool = new Map(); lastQuery = ''; closeBox(); return; }
         const id = ++requestId;
         clearTimeout(englishTimer);
         const res = await sendMsg({ action: 'searchFilms', query });

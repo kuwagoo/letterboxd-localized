@@ -97,6 +97,12 @@
     "optTrailerNote": {
         "message": "Só se existir no seu idioma"
     },
+    "optSearch": {
+        "message": "Sugestões de pesquisa"
+    },
+    "optSearchNote": {
+        "message": "Filmes pelo título traduzido ou original enquanto escreve"
+    },
     "optWatchlist": {
         "message": "Selos na watchlist"
     },
