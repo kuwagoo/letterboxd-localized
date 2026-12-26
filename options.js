@@ -126,6 +126,8 @@ document.getElementById('reload-now').addEventListener('click', () => {
 });
 document.getElementById('reload-dismiss').addEventListener('click', () => { document.getElementById('reload-banner').hidden = true; });
 
+const isFirefox = typeof browser !== 'undefined' && !!browser.runtime?.getBrowserInfo;
+
 // Load saved settings
 const toggleDefaults = {
     enableSynopsis: true,
@@ -151,7 +153,8 @@ chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 
 
     for (const [key, def] of Object.entries(toggleDefaults)) {
         const el = document.getElementById(`opt-${key}`);
-        if (el) el.checked = result[key] !== undefined ? result[key] : def;
+        // On Firefox the search toggle also depends on the permission: it is set further down.
+        if (el && !(isFirefox && key === 'enableSearch')) el.checked = result[key] !== undefined ? result[key] : def;
         loadedValues[key] = result[key] !== undefined ? result[key] : def;
     }
     loadedValues.language = lang;
@@ -185,6 +188,29 @@ document.getElementById('opt-titleMode').addEventListener('change', (e) => {
         if (tab?.id) chrome.tabs.sendMessage(tab.id, { action: 'applyLiveSetting', key: 'titleMode', value }).catch(() => {});
     });
 });
+
+// Firefox only: search suggestions send the typed text, an optional data collection the user has to grant. They are
+// therefore off until switched on here and accepted.
+const searchTerms = { data_collection: ['searchTerms'] };
+
+if (isFirefox) {
+    const searchToggle = document.getElementById('opt-enableSearch');
+    // Unchecked until both reads below are done, whichever finishes first.
+    Promise.all([
+        browser.permissions.contains(searchTerms),
+        browser.storage.local.get('enableSearch'),
+    ]).then(([granted, stored]) => { searchToggle.checked = granted && stored.enableSearch !== false; });
+    searchToggle.addEventListener('change', () => {
+        if (!searchToggle.checked) return;
+        // Must be called straight from the click. Firefox may close the popup while it asks: the choice is already
+        // saved, and nothing is sent without the permission.
+        browser.permissions.request(searchTerms).then(granted => {
+            if (granted) return;
+            searchToggle.checked = false;
+            chrome.storage.local.set({ enableSearch: false });
+        });
+    });
+}
 
 // Auto-save toggles + notify the content script live
 for (const key of Object.keys(toggleDefaults)) {
