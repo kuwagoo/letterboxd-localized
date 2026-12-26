@@ -169,6 +169,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             .catch(error => sendResponse({ error: error.message }));
         return true;
     }
+    if (request.action === "searchEnglishTitles") {
+        handleEnglishTitles(request.query)
+            .then(sendResponse)
+            .catch(error => sendResponse({ error: error.message }));
+        return true;
+    }
     if (request.action === "fetchTrailer") {
         handleFetchTrailer(request.tmdbId, request.language)
             .then(sendResponse)
@@ -353,11 +359,26 @@ async function handleSearchFilms(query) {
         id: m.id,
         title: m.title || m.original_title,
         originalTitle: m.original_title,
+        originalLanguage: m.original_language,
         year: (m.release_date || '').slice(0, 4),
         posterPath: m.poster_path || null,
         popularity: m.popularity || 0,
     }));
     const result = { results };
+    if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
+    searchCache.set(key, result);
+    return result;
+}
+
+// English titles (the ones Letterboxd displays) for the same search, asked only when a suggestion needs one.
+async function handleEnglishTitles(query) {
+    const text = String(query || '').trim().slice(0, 100);
+    if (text.length < 2) return { titles: {} };
+    const key = `en|${text.toLowerCase()}`;
+    if (searchCache.has(key)) return searchCache.get(key);
+
+    const json = await tmdbFetch('/3/search/movie', { query: text, language: 'en-US' });
+    const result = { titles: Object.fromEntries((json.results || []).map(m => [m.id, m.title])) };
     if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
     searchCache.set(key, result);
     return result;

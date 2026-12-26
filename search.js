@@ -5,9 +5,12 @@
 (function () {
     const MIN_CHARS = 3;
     const DEBOUNCE_MS = 350;
+    // Extra pause before asking for English titles, so that they cost one request per search and not one per keystroke.
+    const ENGLISH_DELAY_MS = 600;
 
     let box = null;
     let items = [];
+    let order = [];
     let active = -1;
     let timer = null;
     let requestId = 0;
@@ -15,12 +18,26 @@
     // list when one more letter is typed), so earlier results that still match the text stay candidates.
     let pool = new Map();
     let lastQuery = '';
+    // TMDB id -> English title, kept for the page's lifetime.
+    const englishTitles = new Map();
+    let englishTimer = null;
     const MAX_SHOWN = 7;
 
     const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     const wordsOf = s => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const uiLanguage = () => String(settings.language || 'en-US').split('-')[0];
+    const englishOf = film => film.originalLanguage === 'en' ? film.originalTitle : englishTitles.get(film.id);
+
+    // Like Letterboxd: the translated title, with the English title under it. A film without a translation shows its
+    // English title only. With English as display language, the second line is the original title.
+    function titleLines(film) {
+        if (uiLanguage() === 'en') return [film.title, film.originalTitle];
+        const english = englishOf(film);
+        const untranslated = film.title === film.originalTitle && film.originalLanguage !== uiLanguage();
+        return untranslated && english ? [english] : [film.title, english];
+    }
     function matchesQuery(film, queryWords) {
-        const titleWords = [...wordsOf(film.title), ...wordsOf(film.originalTitle)];
+        const titleWords = [film.title, film.originalTitle, englishOf(film)].flatMap(wordsOf);
         return queryWords.every(w => titleWords.some(t => t.startsWith(w)));
     }
     // Films whose title matches the text come first (most popular first), then the rest in TMDB's order.
@@ -55,6 +72,7 @@
             document.body.appendChild(box);
         }
         box.replaceChildren();
+        order = results.map(f => f.id);
         items = results.map(film => {
             const a = document.createElement('a');
             a.className = 'loc-search-item';
@@ -73,13 +91,14 @@
             text.className = 'loc-search-text';
             const title = document.createElement('span');
             title.className = 'loc-search-title';
-            title.textContent = film.year ? `${film.title} (${film.year})` : film.title;
+            const [main, second] = titleLines(film);
+            title.textContent = film.year ? `${main} (${film.year})` : main;
             text.appendChild(title);
-            if (film.originalTitle && film.originalTitle !== film.title) {
-                const orig = document.createElement('span');
-                orig.className = 'loc-search-original';
-                orig.textContent = film.originalTitle;
-                text.appendChild(orig);
+            if (second && second !== main) {
+                const line = document.createElement('span');
+                line.className = 'loc-search-original';
+                line.textContent = second;
+                text.appendChild(line);
             }
             a.appendChild(text);
             box.appendChild(a);
@@ -98,13 +117,30 @@
         const query = input.value.trim();
         if (query.length < MIN_CHARS) { pool = new Map(); lastQuery = ''; closeBox(); return; }
         const id = ++requestId;
+        clearTimeout(englishTimer);
         const res = await sendMsg({ action: 'searchFilms', query });
         // Drop answers that arrive after the text changed or the field lost focus.
         if (id !== requestId || document.activeElement !== input) return;
         if (!res || !res.results) { closeBox(); return; }
         if (!fold(query).startsWith(fold(lastQuery))) pool = new Map();
         lastQuery = query;
-        render(input, rank(query, res.results));
+        const shown = rank(query, res.results);
+        render(input, shown);
+        const missing = uiLanguage() !== 'en' && shown.some(f => englishOf(f) === undefined);
+        if (missing) englishTimer = setTimeout(() => addEnglishTitles(input, query, res.results, id), ENGLISH_DELAY_MS);
+    }
+
+    async function addEnglishTitles(input, query, results, id) {
+        if (id !== requestId || document.activeElement !== input) return;
+        const res = await sendMsg({ action: 'searchEnglishTitles', query });
+        if (!res || !res.titles) return;
+        for (const [filmId, title] of Object.entries(res.titles)) englishTitles.set(Number(filmId), title);
+        if (id !== requestId || document.activeElement !== input || box.hidden) return;
+        // Do not reorder the list under someone who is moving through it with the arrow keys.
+        const selected = active >= 0 ? items[active].getAttribute('href') : null;
+        const shown = selected ? order.map(filmId => pool.get(filmId)) : rank(query, results);
+        render(input, shown);
+        if (selected) setActive(items.findIndex(el => el.getAttribute('href') === selected));
     }
 
     function attach(input) {
