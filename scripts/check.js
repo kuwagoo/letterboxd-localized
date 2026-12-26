@@ -54,7 +54,7 @@ if (base) {
     const manifestKeys = new Set(used.map(u => u.slice(6, -2)));
     // Keys referenced from the code must exist in the default locale
     const usedInCode = new Set();
-    for (const rel of ["options.html", "options.js", "content.js"]) {
+    for (const rel of ["options.html", "options.js", "content.js", "search.js"]) {
         if (!exists(rel)) continue;
         const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
         for (const m of src.matchAll(/data-i18n(?:-\w+)?="(\w+)"|(?:\bt|getMessage)\('(\w+)'/g)) usedInCode.add(m[1] || m[2]);
@@ -92,7 +92,7 @@ if (exists("background.js") && exists("options.html")) {
 
 // --- JS syntax ---
 const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "lbxd-check-"));
-for (const rel of ["background.js", "content.js", "options.js", "scripts/build.js", "scripts/check.js", "proxy/worker.js"]) {
+for (const rel of ["background.js", "content.js", "search.js", "options.js", "scripts/build.js", "scripts/check.js", "proxy/worker.js"]) {
     if (!exists(rel)) continue;
     // Copy as .mjs for the ES-module worker, .js (CommonJS/script) for the rest
     const target = rel.startsWith("proxy/") ? path.join(tmp, "worker.mjs") : path.join(tmp, path.basename(rel));

@@ -163,6 +163,12 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             .catch(error => sendResponse({ error: error.message }));
         return true;
     }
+    if (request.action === "searchFilms") {
+        handleSearchFilms(request.query)
+            .then(sendResponse)
+            .catch(error => sendResponse({ error: error.message }));
+        return true;
+    }
     if (request.action === "fetchTrailer") {
         handleFetchTrailer(request.tmdbId, request.language)
             .then(sendResponse)
@@ -329,5 +335,29 @@ async function handleFetchTrailer(tmdbId, language) {
 
     const result = { key: trailer?.key || null, name: trailer?.name || null, cachedAt: Date.now() };
     await new Promise(resolve => chrome.storage.local.set({ [cacheKey]: result }, resolve));
+    return result;
+}
+
+// Search-bar suggestions: TMDB matches the query against the original, translated and alternative titles of a film,
+// whatever the language of the query. Results are kept in memory only (the relay caches them as well).
+const searchCache = new Map();
+async function handleSearchFilms(query) {
+    const text = String(query || '').trim().slice(0, 100);
+    if (text.length < 2) return { results: [] };
+    const { language = 'fr-FR' } = await storageGet(['language']);
+    const key = `${language}|${text.toLowerCase()}`;
+    if (searchCache.has(key)) return searchCache.get(key);
+
+    const json = await tmdbFetch('/3/search/movie', { query: text, language });
+    const results = (json.results || []).slice(0, 7).map(m => ({
+        id: m.id,
+        title: m.title || m.original_title,
+        originalTitle: m.original_title,
+        year: (m.release_date || '').slice(0, 4),
+        posterPath: m.poster_path || null,
+    }));
+    const result = { results };
+    if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
+    searchCache.set(key, result);
     return result;
 }

@@ -21,7 +21,8 @@
                                                 "https://letterboxd.com/*"
                                             ],
                                 "js":  [
-                                           "content.js"
+                                           "content.js",
+                                           "search.js"
                                        ],
                                 "css":  [
                                             "style.css"
