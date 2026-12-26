@@ -25,6 +25,7 @@
     const englishTitles = new Map();
     let englishTimer = null;
     const MAX_SHOWN = 7;
+    const MAX_YO_TRIES = 4;
 
     // Accents are optional (são = sao, ё = е, İ/ı = i). Marks outside that range belong to their letter and are kept.
     const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i');
@@ -53,13 +54,18 @@
         });
     }
     // Films whose title matches the text come first (most popular first), then the rest in TMDB's order.
+    // A Chinese, Japanese or Korean title typed in full goes first whatever its popularity: a one or two character title
+    // is contained in many others.
     function rank(query, fresh) {
         const queryWords = wordsOf(query);
         for (const film of fresh) pool.set(film.id, film);
         const candidates = new Map(fresh.map(f => [f.id, f]));
         for (const film of pool.values()) if (matchesQuery(film, queryWords)) candidates.set(film.id, film);
         const all = [...candidates.values()];
-        const matching = all.filter(f => matchesQuery(f, queryWords)).sort((a, b) => b.popularity - a.popularity);
+        const exact = f => CJK.test(query) &&
+            [f.title, f.originalTitle].some(t => wordsOf(t).join(' ') === queryWords.join(' '));
+        const matching = all.filter(f => matchesQuery(f, queryWords))
+            .sort((a, b) => exact(b) - exact(a) || b.popularity - a.popularity);
         const others = all.filter(f => !matchesQuery(f, queryWords));
         return [...matching, ...others].slice(0, MAX_SHOWN);
     }
@@ -138,13 +144,37 @@
         lastQuery = query;
         const shown = rank(query, res.results);
         render(input, shown);
-        const missing = uiLanguage() !== 'en' && shown.some(f => englishOf(f) === undefined);
-        if (missing) englishTimer = setTimeout(() => addEnglishTitles(input, query, res.results, id), ENGLISH_DELAY_MS);
+        if (!shown.length && /[а-я]/i.test(query) && /е/i.test(query)) {
+            englishTimer = setTimeout(() => retryWithYo(input, query, id), ENGLISH_DELAY_MS);
+        }
+        scheduleEnglishTitles(input, query, query, res.results, shown, id);
     }
 
-    async function addEnglishTitles(input, query, results, id) {
+    // Russian is usually typed with "е" in place of "ё", which TMDB does not treat as the same letter: when nothing is
+    // found, try the text with one "е" at a time turned into "ё".
+    async function retryWithYo(input, query, id) {
+        const positions = [...query.matchAll(/е/gi)].map(m => m.index).slice(0, MAX_YO_TRIES);
+        for (const at of positions) {
+            if (id !== requestId || document.activeElement !== input) return;
+            const variant = query.slice(0, at) + 'ё' + query.slice(at + 1);
+            const res = await sendMsg({ action: 'searchFilms', query: variant });
+            if (!res || !res.results || !res.results.length || id !== requestId) continue;
+            const shown = rank(query, res.results);
+            render(input, shown);
+            scheduleEnglishTitles(input, query, variant, res.results, shown, id);
+            return;
+        }
+    }
+
+    function scheduleEnglishTitles(input, query, sentQuery, results, shown, id) {
+        const missing = uiLanguage() !== 'en' && shown.some(f => englishOf(f) === undefined);
+        if (missing) englishTimer = setTimeout(() => addEnglishTitles(input, query, sentQuery, results, id), ENGLISH_DELAY_MS);
+    }
+
+    // query is the typed text (used to rank), sentQuery the one TMDB found the results with.
+    async function addEnglishTitles(input, query, sentQuery, results, id) {
         if (id !== requestId || document.activeElement !== input) return;
-        const res = await sendMsg({ action: 'searchEnglishTitles', query });
+        const res = await sendMsg({ action: 'searchEnglishTitles', query: sentQuery });
         if (!res || !res.titles) return;
         for (const [filmId, title] of Object.entries(res.titles)) englishTitles.set(Number(filmId), title);
         if (id !== requestId || document.activeElement !== input || box.hidden) return;
