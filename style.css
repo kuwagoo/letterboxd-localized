@@ -471,6 +471,63 @@
     position: relative;
 }
 
+/* Search-bar suggestions */
+.loc-search-suggest {
+    position: absolute;
+    z-index: 100000;
+    max-width: 420px;
+    padding: 4px;
+    border-radius: 4px;
+    background: #14181c;
+    border: 1px solid #456;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+}
+
+.loc-search-suggest[hidden] {
+    display: none;
+}
+
+.loc-search-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 6px;
+    border-radius: 3px;
+    color: #def;
+    text-decoration: none;
+}
+
+.loc-search-item:hover,
+.loc-search-active {
+    background: #2c3440;
+    color: #fff;
+}
+
+.loc-search-item img,
+.loc-search-noposter {
+    flex: none;
+    width: 30px;
+    height: 45px;
+    border-radius: 2px;
+    background: #2c3440;
+    object-fit: cover;
+}
+
+.loc-search-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.loc-search-title {
+    font-size: 0.9rem;
+}
+
+.loc-search-original {
+    font-size: 0.75rem;
+    color: #89a;
+}
+
 /* Actors already shown as photos are not repeated as chips */
 .cast-list.loc-cast-merged-on .loc-cast-dup {
     display: none !important;
