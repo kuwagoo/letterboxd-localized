@@ -5,6 +5,7 @@ Letterboxd Localized does not collect personal data, has no accounts, and has no
 ## What the extension does
 
 - Looks up film data (titles, synopses, cast, streaming availability) on TMDB, either directly with your own API key or through a small relay (a Cloudflare Worker) that adds the extension's key.
+- With search suggestions on (the default, can be turned off in the popup), the text typed in Letterboxd's search box is sent the same way to TMDB to list matching films. It is not stored by the relay with any identifier.
 - Caches results locally in your browser (`chrome.storage.local`). Nothing else is stored, and nothing leaves your browser except the requests above.
 - YouTube and OpenSubtitles links only open when you click them.
 

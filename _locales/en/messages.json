@@ -97,6 +97,21 @@
     "optTrailerNote": {
         "message": "Only if available in your language"
     },
+    "optSearch": {
+        "message": "Search suggestions"
+    },
+    "optSearchNote": {
+        "message": "Films by translated or original title as you type"
+    },
+    "reloadNow": {
+        "message": "Reload"
+    },
+    "reloadDismiss": {
+        "message": "Dismiss"
+    },
+    "secSearch": {
+        "message": "Search"
+    },
     "optWatchlist": {
         "message": "Watchlist icons"
     },

@@ -19,6 +19,7 @@ const settings = {
     enableSubtitles: true,
     enableTrailer: true,
     enableWatchlistStreaming: true,
+    enableSearch: true,
     language: 'fr-FR',
 };
 
