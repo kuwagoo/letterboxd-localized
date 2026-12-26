@@ -472,6 +472,6 @@
 }
 
 /* Actors already shown as photos are not repeated as chips */
-.loc-cast-merged-on .loc-cast-dup {
-    display: none;
+.cast-list.loc-cast-merged-on .loc-cast-dup {
+    display: none !important;
 }
