@@ -11,6 +11,29 @@
     let active = -1;
     let timer = null;
     let requestId = 0;
+    // Films seen while the current text was typed. TMDB ranks half-typed words erratically (a film can drop out of the
+    // list when one more letter is typed), so earlier results that still match the text stay candidates.
+    let pool = new Map();
+    let lastQuery = '';
+    const MAX_SHOWN = 7;
+
+    const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const wordsOf = s => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    function matchesQuery(film, queryWords) {
+        const titleWords = [...wordsOf(film.title), ...wordsOf(film.originalTitle)];
+        return queryWords.every(w => titleWords.some(t => t.startsWith(w)));
+    }
+    // Films whose title matches the text come first (most popular first), then the rest in TMDB's order.
+    function rank(query, fresh) {
+        const queryWords = wordsOf(query);
+        for (const film of fresh) pool.set(film.id, film);
+        const candidates = new Map(fresh.map(f => [f.id, f]));
+        for (const film of pool.values()) if (matchesQuery(film, queryWords)) candidates.set(film.id, film);
+        const all = [...candidates.values()];
+        const matching = all.filter(f => matchesQuery(f, queryWords)).sort((a, b) => b.popularity - a.popularity);
+        const others = all.filter(f => !matchesQuery(f, queryWords));
+        return [...matching, ...others].slice(0, MAX_SHOWN);
+    }
 
     function closeBox() {
         if (box) box.hidden = true;
@@ -73,13 +96,15 @@
 
     async function search(input) {
         const query = input.value.trim();
-        if (query.length < MIN_CHARS) { closeBox(); return; }
+        if (query.length < MIN_CHARS) { pool = new Map(); lastQuery = ''; closeBox(); return; }
         const id = ++requestId;
         const res = await sendMsg({ action: 'searchFilms', query });
         // Drop answers that arrive after the text changed or the field lost focus.
         if (id !== requestId || document.activeElement !== input) return;
         if (!res || !res.results) { closeBox(); return; }
-        render(input, res.results);
+        if (!fold(query).startsWith(fold(lastQuery))) pool = new Map();
+        lastQuery = query;
+        render(input, rank(query, res.results));
     }
 
     function attach(input) {

@@ -349,12 +349,13 @@ async function handleSearchFilms(query) {
     if (searchCache.has(key)) return searchCache.get(key);
 
     const json = await tmdbFetch('/3/search/movie', { query: text, language });
-    const results = (json.results || []).slice(0, 7).map(m => ({
+    const results = (json.results || []).slice(0, 20).map(m => ({
         id: m.id,
         title: m.title || m.original_title,
         originalTitle: m.original_title,
         year: (m.release_date || '').slice(0, 4),
         posterPath: m.poster_path || null,
+        popularity: m.popularity || 0,
     }));
     const result = { results };
     if (searchCache.size > 200) searchCache.delete(searchCache.keys().next().value);
