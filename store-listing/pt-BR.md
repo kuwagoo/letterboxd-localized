@@ -17,6 +17,7 @@ O Letterboxd é uma plataforma incrível, mas títulos, sinopses e outras inform
 🌍 LOCALIZAÇÃO
 • Títulos no seu idioma em todo lugar: página do filme, pôsteres (ao passar o mouse), reviews, diário, listas, busca e atividade.
 • Modo de exibição dos títulos: Desligado, Ambos (original e traduzido) ou Só traduzido.
+• Sugestões de busca: digite o título no seu idioma ou o original na busca do Letterboxd e escolha o filme na lista.
 • Sinopse no seu idioma, com um botão para voltar ao original em inglês quando quiser.
 • 59 idiomas de conteúdo: português, inglês, francês, alemão, espanhol, italiano, russo, japonês, coreano, chinês, árabe, turco, polonês e muitos outros.
 • A interface da própria extensão está disponível em inglês, russo e português do Brasil.
