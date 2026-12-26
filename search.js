@@ -4,6 +4,9 @@
 
 (function () {
     const MIN_CHARS = 3;
+    // Chinese, Japanese and Korean titles are often one or two characters long.
+    const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+    const longEnough = text => text.length >= (CJK.test(text) ? 1 : MIN_CHARS);
     const DEBOUNCE_MS = 350;
     // Extra pause before asking for English titles, so that they cost one request per search and not one per keystroke.
     const ENGLISH_DELAY_MS = 600;
@@ -23,8 +26,11 @@
     let englishTimer = null;
     const MAX_SHOWN = 7;
 
-    const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    const wordsOf = s => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    // Accents are optional (são = sao, ё = е, İ/ı = i). Marks outside that range belong to their letter and are kept.
+    const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i');
+    const wordsOf = s => fold(s).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean);
+    // TMDB original-language codes that differ from the display language codes.
+    const ORIGINAL_LANGUAGE_ALIASES = { cn: 'zh', no: 'nb' };
     const uiLanguage = () => String(settings.language || 'en-US').split('-')[0];
     const englishOf = film => film.originalLanguage === 'en' ? film.originalTitle : englishTitles.get(film.id);
 
@@ -33,14 +39,17 @@
     function titleLines(film) {
         if (uiLanguage() === 'en') return [film.title, film.originalTitle];
         const english = englishOf(film);
-        const untranslated = film.title === film.originalTitle && film.originalLanguage !== uiLanguage();
+        const original = ORIGINAL_LANGUAGE_ALIASES[film.originalLanguage] || film.originalLanguage;
+        const untranslated = film.title === film.originalTitle && original !== uiLanguage();
         return untranslated && english ? [english] : [film.title, english];
     }
     // The typed words must start consecutive words of a title, in order: "spirited h" does not match "High-Spirited Ghost".
     function matchesQuery(film, queryWords) {
         return [film.title, film.originalTitle, englishOf(film)].some(title => {
             const words = wordsOf(title);
-            return words.some((_, start) => queryWords.every((w, k) => words[start + k]?.startsWith(w)));
+            // No spaces between words in Chinese or Japanese: the typed text may sit anywhere in the title.
+            const hit = (word, typed) => word !== undefined && (CJK.test(typed) ? word.includes(typed) : word.startsWith(typed));
+            return words.some((_, start) => queryWords.every((w, k) => hit(words[start + k], w)));
         });
     }
     // Films whose title matches the text come first (most popular first), then the rest in TMDB's order.
@@ -97,7 +106,7 @@
             const [main, second] = titleLines(film);
             title.textContent = film.year ? `${main} (${film.year})` : main;
             text.appendChild(title);
-            if (second && second !== main) {
+            if (second && second.toLowerCase() !== main.toLowerCase()) {
                 const line = document.createElement('span');
                 line.className = 'loc-search-original';
                 line.textContent = second;
@@ -118,7 +127,7 @@
 
     async function search(input) {
         const query = input.value.trim();
-        if (query.length < MIN_CHARS) { pool = new Map(); lastQuery = ''; closeBox(); return; }
+        if (!longEnough(query)) { pool = new Map(); lastQuery = ''; closeBox(); return; }
         const id = ++requestId;
         clearTimeout(englishTimer);
         const res = await sendMsg({ action: 'searchFilms', query });
@@ -154,6 +163,8 @@
             timer = setTimeout(() => search(input), DEBOUNCE_MS);
         });
         input.addEventListener('keydown', e => {
+            // While an input method is composing (Japanese, Chinese...), arrows and Enter belong to it.
+            if (e.isComposing || e.keyCode === 229) return;
             if (!box || box.hidden) return;
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
                 e.preventDefault();
@@ -167,7 +178,7 @@
             }
         });
         input.addEventListener('blur', () => setTimeout(closeBox, 150));
-        input.addEventListener('focus', () => { if (input.value.trim().length >= MIN_CHARS) search(input); });
+        input.addEventListener('focus', () => { if (longEnough(input.value.trim())) search(input); });
     }
 
     function init() {

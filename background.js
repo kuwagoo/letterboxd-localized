@@ -349,7 +349,7 @@ async function handleFetchTrailer(tmdbId, language) {
 const searchCache = new Map();
 async function handleSearchFilms(query) {
     const text = String(query || '').trim().slice(0, 100);
-    if (text.length < 2) return { results: [] };
+    if (!text) return { results: [] };
     const { language = 'fr-FR' } = await storageGet(['language']);
     const key = `${language}|${text.toLowerCase()}`;
     if (searchCache.has(key)) return searchCache.get(key);
@@ -373,7 +373,7 @@ async function handleSearchFilms(query) {
 // English titles (the ones Letterboxd displays) for the same search, asked only when a suggestion needs one.
 async function handleEnglishTitles(query) {
     const text = String(query || '').trim().slice(0, 100);
-    if (text.length < 2) return { titles: {} };
+    if (!text) return { titles: {} };
     const key = `en|${text.toLowerCase()}`;
     if (searchCache.has(key)) return searchCache.get(key);
 
