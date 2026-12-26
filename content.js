@@ -524,8 +524,8 @@ function processCastList(tmdbId) {
             grid.appendChild(card);
         });
 
-        const paragraph = castList.querySelector('p');
-        castList.insertBefore(grid, paragraph);
+        // Photos go first, above the Letterboxd chips
+        castList.prepend(grid);
         // Photos replace the matching chips; the remaining Letterboxd cast follows below
         castList.classList.add('loc-cast-merged', 'loc-cast-merged-on');
     });
