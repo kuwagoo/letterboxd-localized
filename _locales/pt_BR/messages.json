@@ -103,6 +103,15 @@
     "optSearchNote": {
         "message": "Filmes pelo título traduzido ou original enquanto você digita"
     },
+    "reloadNow": {
+        "message": "Recarregar"
+    },
+    "reloadDismiss": {
+        "message": "Fechar"
+    },
+    "secSearch": {
+        "message": "Busca"
+    },
     "optWatchlist": {
         "message": "Selos na watchlist"
     },

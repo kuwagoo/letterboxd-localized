@@ -92,6 +92,40 @@ document.getElementById('save').addEventListener('click', () => {
     });
 });
 
+// Reload reminder. Some changes only show once the Letterboxd page is reloaded: the language, the title mode, the
+// synopsis and the watchlist icons always; features added to the page at load only when switched on (switching them
+// off hides them straight away). Search suggestions and hiding Letterboxd's panel apply live.
+const RELOAD_ALWAYS = ['language', 'titleMode', 'enableSynopsis', 'enableWatchlistStreaming'];
+const RELOAD_WHEN_ON = ['enableCastPhotos', 'enableStreaming', 'enableTrailer', 'enableSubtitles'];
+let loadedValues = {};      // values when the popup opened
+const needsReload = new Set();
+
+function noteChange(key, value) {
+    if (value !== loadedValues[key] && (RELOAD_ALWAYS.includes(key) || (RELOAD_WHEN_ON.includes(key) && value))) needsReload.add(key);
+    else needsReload.delete(key);
+    withLetterboxdTab(tab => { document.getElementById('reload-banner').hidden = !(tab && needsReload.size); });
+}
+
+// The active tab if it is a Letterboxd page (its address is only visible to the extension for letterboxd.com).
+function withLetterboxdTab(callback) {
+    chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
+        callback(tab?.url?.startsWith('https://letterboxd.com/') ? tab : null);
+    });
+}
+
+document.getElementById('reload-now').addEventListener('click', () => {
+    withLetterboxdTab(tab => {
+        if (tab) chrome.tabs.reload(tab.id);
+        for (const key of needsReload) {
+            const el = document.getElementById(key === 'language' ? 'language' : `opt-${key}`);
+            loadedValues[key] = el.type === 'checkbox' ? el.checked : el.value;
+        }
+        needsReload.clear();
+        document.getElementById('reload-banner').hidden = true;
+    });
+});
+document.getElementById('reload-dismiss').addEventListener('click', () => { document.getElementById('reload-banner').hidden = true; });
+
 // Load saved settings
 const toggleDefaults = {
     enableSynopsis: true,
@@ -118,13 +152,17 @@ chrome.storage.local.get(['tmdbApiKey', 'language', 'titleMode', 'enableTitle', 
     for (const [key, def] of Object.entries(toggleDefaults)) {
         const el = document.getElementById(`opt-${key}`);
         if (el) el.checked = result[key] !== undefined ? result[key] : def;
+        loadedValues[key] = result[key] !== undefined ? result[key] : def;
     }
+    loadedValues.language = lang;
+    loadedValues.titleMode = document.getElementById('opt-titleMode').value;
 });
 
 // Auto-save language selector
 document.getElementById('language').addEventListener('change', () => {
     const lang = document.getElementById('language').value;
     chrome.storage.local.set({ language: lang });
+    noteChange('language', lang);
     updateBadge(lang);
     loadUiMessages(lang).then(localizePage);
     // Flash "✓ Saved"
@@ -142,6 +180,7 @@ document.getElementById('language').addEventListener('change', () => {
 document.getElementById('opt-titleMode').addEventListener('change', (e) => {
     const value = e.target.value;
     chrome.storage.local.set({ titleMode: value });
+    noteChange('titleMode', value);
     chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
         if (tab?.id) chrome.tabs.sendMessage(tab.id, { action: 'applyLiveSetting', key: 'titleMode', value }).catch(() => {});
     });
@@ -153,6 +192,7 @@ for (const key of Object.keys(toggleDefaults)) {
     if (el) el.addEventListener('change', () => {
         const value = el.checked;
         chrome.storage.local.set({ [key]: value });
+        noteChange(key, value);
         chrome.tabs.query({ active: true, currentWindow: true }, ([tab]) => {
             if (tab?.id) chrome.tabs.sendMessage(tab.id, { action: 'applyLiveSetting', key, value }).catch(() => {});
         });

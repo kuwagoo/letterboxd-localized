@@ -177,6 +177,20 @@
         .tmdb-text { font-size: 0.62rem; color: #4e5e6e; }
 
         /* Full-page mode (right-click, Options) */
+        /* Reload reminder: laid over the bottom of the window, so the popup keeps its size and nothing moves. */
+        .app-wrapper { position: relative; }
+        .reload-banner {
+            position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 10;
+            display: flex; align-items: center; gap: 12px; padding: 9px 10px 9px 14px;
+            background: #2a2212; border: 1px solid #f59e0b; border-radius: 6px; color: #f8e3b5;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6); font-size: 0.85rem; line-height: 1.35;
+        }
+        .reload-banner[hidden] { display: none; }
+        .reload-banner-text { flex: 1; min-width: 0; }
+        .reload-banner button { flex-shrink: 0; border: none; border-radius: 4px; cursor: pointer; font: inherit; font-weight: 700; }
+        .reload-banner .btn-reload { padding: 5px 14px; background: #f59e0b; color: #14181c; }
+        .reload-banner .btn-dismiss { padding: 2px 6px; background: none; color: #f8e3b5; font-size: 1.1rem; }
+
         @media screen and (min-width: 660px) {
             body { width: 100%; background: #0c1015; display: flex; justify-content: center; padding: 48px 20px 80px; min-height: 100vh; }
             .app-wrapper { width: 640px; border-radius: 10px; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.6); }
@@ -306,13 +320,6 @@
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableSubtitles"><span class="toggle-slider"></span></label>
                     </div>
-                    <div class="opt-row">
-                        <label class="opt-label" for="opt-enableSearch">
-                            <span class="opt-label-text" data-i18n="optSearch">Search suggestions</span>
-                            <span class="opt-label-note" data-i18n="optSearchNote">Films by translated or original title as you type</span>
-                        </label>
-                        <label class="toggle"><input type="checkbox" id="opt-enableSearch"><span class="toggle-slider"></span></label>
-                    </div>
                     </div>
                     <div class="cache-box">
                         <div>
@@ -353,6 +360,16 @@
                             <span class="opt-label-note" data-i18n="optWatchlistNote">Streaming icons on watchlist posters</span>
                         </label>
                         <label class="toggle"><input type="checkbox" id="opt-enableWatchlistStreaming"><span class="toggle-slider"></span></label>
+                    </div>
+                    </div>
+                    <div class="opt-section">
+                        <div class="opt-section-title" data-i18n="secSearch">Search</div>
+                    <div class="opt-row">
+                        <label class="opt-label" for="opt-enableSearch">
+                            <span class="opt-label-text" data-i18n="optSearch">Search suggestions</span>
+                            <span class="opt-label-note" data-i18n="optSearchNote">Films by translated or original title as you type</span>
+                        </label>
+                        <label class="toggle"><input type="checkbox" id="opt-enableSearch"><span class="toggle-slider"></span></label>
                     </div>
                     </div>
                 </div>
@@ -437,6 +454,11 @@
         <span data-i18n="footerBy">by</span> <a href="https://ko-fi.com/H2H01Z4RMH" target="_blank" class="footer-link">Kuwago</a>
     </div>
 
+    <div class="reload-banner" id="reload-banner" role="status" hidden>
+        <span class="reload-banner-text" data-i18n="reloadApply">Reload Letterboxd to apply</span>
+        <button type="button" class="btn-reload" id="reload-now" data-i18n="reloadNow">Reload</button>
+        <button type="button" class="btn-dismiss" id="reload-dismiss" data-i18n-aria="reloadDismiss" aria-label="Dismiss">×</button>
+    </div>
 </div><!-- /.app-wrapper -->
 <script src="options.js"></script>
 </body>

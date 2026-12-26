@@ -103,6 +103,15 @@
     "optSearchNote": {
         "message": "Фильмы по переводному или оригинальному названию во время ввода"
     },
+    "reloadNow": {
+        "message": "Обновить"
+    },
+    "reloadDismiss": {
+        "message": "Закрыть"
+    },
+    "secSearch": {
+        "message": "Поиск"
+    },
     "optWatchlist": {
         "message": "Значки в «Хочу посмотреть»"
     },
