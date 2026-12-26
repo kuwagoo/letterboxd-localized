@@ -26,7 +26,7 @@ Letterboxd is an incredible platform — but all titles, synopses and metadata a
 
 ## ✨ Bonus features
 
-- **Cast photo grid** — A visual grid of the top 10 cast members (photos + character names) is added directly to each film page, so you can put faces to names instantly.
+- **Cast photo grid** — A visual grid of the top 10 cast members (photos + character names) is added above the cast list on each film page. Those actors are not repeated in the list below, which continues with the rest of the cast.
 - **Streaming panel** — Know where to watch before you commit. Each film page shows where it is available to stream, rent or buy in your country (the region of the language you picked, e.g. `fr-FR` → FR), sourced from JustWatch via TMDB. The panel includes **Trailer** (in your language, when available on YouTube via TMDB) and **Subtitles** (OpenSubtitles, pre-filtered by language and IMDb ID) buttons.
 - **Streaming badges** — One logo per service appears directly on posters in your watchlist and your own lists, so you can see at a glance what is available right now.
 - **Streaming filter** — Filter your watchlist and lists by streaming service.

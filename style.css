@@ -527,3 +527,8 @@
     font-size: 0.75rem;
     color: #89a;
 }
+
+/* Actors already shown as photos are not repeated as chips */
+.cast-list.loc-cast-merged-on .loc-cast-dup {
+    display: none !important;
+}

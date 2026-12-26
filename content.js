@@ -79,7 +79,10 @@ function applyLiveSetting(key, value) {
         case 'titleMode':
             applyTitleModeToHeadings(); break;
         case 'enableCastPhotos':
-            show('.loc-cast-grid', value); break;
+            show('.loc-cast-grid', value);
+            // Chips of actors already shown as photos are only hidden while the grid is visible
+            document.querySelectorAll('.cast-list.loc-cast-merged').forEach(el => el.classList.toggle('loc-cast-merged-on', !!value));
+            break;
         case 'enableStreaming':
             show('.loc-watch-body', value); break;
         case 'hideLetterboxdStreaming': {
@@ -478,7 +481,7 @@ function processCastList(tmdbId) {
         for (const link of links) {
             if (matched.length >= 10) break;
             const actor = castMap.get(norm(link.textContent));
-            if (actor) matched.push({ actor, href: link.href });
+            if (actor) matched.push({ actor, href: link.href, link });
         }
 
         if (!matched.length) return;
@@ -486,7 +489,8 @@ function processCastList(tmdbId) {
         const grid = document.createElement('div');
         grid.className = 'loc-cast-grid';
 
-        matched.forEach(({ actor, href }) => {
+        matched.forEach(({ actor, href, link }) => {
+            link.classList.add('loc-cast-dup');
             const card = document.createElement('a');
             card.className = 'loc-cast-card';
             card.href = href;
@@ -520,8 +524,10 @@ function processCastList(tmdbId) {
             grid.appendChild(card);
         });
 
-        const paragraph = castList.querySelector('p');
-        castList.insertBefore(grid, paragraph);
+        // Photos go first, above the Letterboxd chips
+        castList.prepend(grid);
+        // Photos replace the matching chips; the remaining Letterboxd cast follows below
+        castList.classList.add('loc-cast-merged', 'loc-cast-merged-on');
     });
 }
 
