@@ -36,9 +36,12 @@
         const untranslated = film.title === film.originalTitle && film.originalLanguage !== uiLanguage();
         return untranslated && english ? [english] : [film.title, english];
     }
+    // The typed words must start consecutive words of a title, in order: "spirited h" does not match "High-Spirited Ghost".
     function matchesQuery(film, queryWords) {
-        const titleWords = [film.title, film.originalTitle, englishOf(film)].flatMap(wordsOf);
-        return queryWords.every(w => titleWords.some(t => t.startsWith(w)));
+        return [film.title, film.originalTitle, englishOf(film)].some(title => {
+            const words = wordsOf(title);
+            return words.some((_, start) => queryWords.every((w, k) => words[start + k]?.startsWith(w)));
+        });
     }
     // Films whose title matches the text come first (most popular first), then the rest in TMDB's order.
     function rank(query, fresh) {
